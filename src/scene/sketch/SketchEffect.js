@@ -115,12 +115,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   float pressure = 0.72 + 0.36 * skFbm(uv * resolution / 340.0 + seed);
   line = clamp(line * pressure, 0.0, 1.0);
 
-  // Keep volumes readable until the hatched material takes over. Dark diffuse
-  // ink (lettering, book covers) survives a little more than midtone shading.
-  float l = dot(inputColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-  float mid = 1.0 - smoothstep(0.0, 0.72, l);
-  float dark = 1.0 - smoothstep(0.0, 0.34, l);
-  vec3 base = uPaper * (1.0 - mid * 0.10 - dark * 0.22);
+  // The materials already paint paper, ink hatching and the two deliberate
+  // colour exceptions (the portrait screen and the game box). The effect only
+  // unifies them with a whisper of paper, then adds tooth and grain.
+  vec3 base = mix(inputColor.rgb, uPaper, 0.035);
 
   // Paper: fine tooth, a few broad fibres, and a slow mottle.
   vec2 p = uv * resolution;

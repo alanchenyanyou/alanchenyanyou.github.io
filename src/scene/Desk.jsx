@@ -7,10 +7,11 @@ import { useInteractive } from './interaction'
 import { useStore } from '../store'
 import { profile } from '../content/profile'
 import Steam from './Steam'
+import SketchMaterial from './sketch/SketchMaterial'
 
 
 const M = ({ color, roughness = 0.85, metalness = 0, ...rest }) => (
-  <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} {...rest} />
+  <SketchMaterial color={color} roughness={roughness} metalness={metalness} {...rest} />
 )
 
 function DeskFrame() {

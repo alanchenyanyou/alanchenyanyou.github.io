@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { H, WALL_H, WALL_T, SLAB, COLORS } from './layout'
 import { makeWoodTexture } from './textures'
+import SketchMaterial from './sketch/SketchMaterial'
 
 function Box({ args, position, color, roughness = 0.92, cast = true, receive = true, ...rest }) {
   return (
     <mesh position={position} castShadow={cast} receiveShadow={receive} {...rest}>
       <boxGeometry args={args} />
-      <meshStandardMaterial color={color} roughness={roughness} />
+      <SketchMaterial color={color} roughness={roughness} />
     </mesh>
   )
 }
@@ -28,7 +29,7 @@ export default function Room() {
       {/* oak floor, inset a few millimetres from the front edges */}
       <mesh position={[-0.015, 0.006, -0.015]} receiveShadow>
         <boxGeometry args={[H * 2 - 0.03, 0.012, H * 2 - 0.03]} />
-        <meshStandardMaterial map={wood} roughness={0.62} metalness={0} />
+        <SketchMaterial map={wood} roughness={0.9} metalness={0} />
       </mesh>
 
       {/* left wall (x = -H) */}

@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react'
-import { useThree } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { NormalPass } from 'postprocessing'
 import { SketchEffect } from './SketchEffect'
+import { sketchShared } from './shared'
 
 // Normal + depth are captured by one extra scene render. Those two buffers are
 // all the ink effect needs; the beauty pass is the only other scene render.
@@ -69,6 +70,10 @@ export default function SketchPipeline() {
 
     return { normalPass: pass, effect: new SketchEffect({ normalPass: pass }), target: renderTarget }
   }, [scene, camera])
+
+  useFrame(({ camera }) => {
+    sketchShared.uCameraZoom.value = camera.zoom
+  })
 
   useEffect(
     () => () => {

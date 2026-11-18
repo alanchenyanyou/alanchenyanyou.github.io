@@ -6,6 +6,7 @@ import { H, PAPERS, COLORS } from './layout'
 import { makeLetterTexture, makeSoftShadowTexture } from './textures'
 import { useInteractive } from './interaction'
 import { useStore } from '../store'
+import SketchMaterial from './sketch/SketchMaterial'
 
 const W = PAPERS.w
 const HT = W * 1.4142
@@ -61,11 +62,11 @@ function Sheet({ letter, x, index, hovered, visible }) {
       </mesh>
       <group ref={group} position={[x, PAPERS.y, -H + 0.006]} name={`paper-${letter}`}>
         <mesh geometry={geo} castShadow receiveShadow>
-          <meshStandardMaterial ref={mat} map={tex} roughness={0.9} transparent side={THREE.DoubleSide} />
+          <meshBasicMaterial ref={mat} map={tex} transparent side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
         <mesh position={[0, HT / 2 - 0.028, 0.006]} castShadow>
           <sphereGeometry args={[0.0075, 16, 12]} />
-          <meshStandardMaterial color={COLORS.brass} roughness={0.3} metalness={0.85} transparent opacity={visible ? 1 : 0} />
+          <SketchMaterial color={COLORS.brass} roughness={0.9} transparent opacity={visible ? 1 : 0} />
         </mesh>
       </group>
     </>

@@ -1,11 +1,10 @@
-import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import * as THREE from 'three'
+import { useMemo } from 'react'
 import { H, BOOKCASE, COLORS } from './layout'
-import { makeCoverTexture, makeLabelTexture, rng } from './textures'
+import { makeCoverTexture, makeLabelTexture, makeShelfHeaderTexture, rng } from './textures'
 import { useInteractive } from './interaction'
 import { useStore } from '../store'
 import { sections } from '../content/writings'
+import SketchMaterial from './sketch/SketchMaterial'
 
 const T = 0.024 // panel thickness
 const { x0, x1, depth, height } = BOOKCASE
@@ -28,15 +27,15 @@ const BOOK_COLORS = [
   '#6a7580', '#8a6f55', '#cdbfa6', '#4b3b52', '#f0ebe1', '#2b2f33',
 ]
 
-function Mat({ color, roughness = 0.8 }) {
-  return <meshStandardMaterial color={color} roughness={roughness} />
+function Mat({ color, roughness = 0.8, ...rest }) {
+  return <SketchMaterial color={color} roughness={roughness} {...rest} />
 }
 
 function Panel({ args, position, color = COLORS.shelf }) {
   return (
     <mesh position={position} castShadow receiveShadow>
       <boxGeometry args={args} />
-      <Mat color={color} roughness={0.7} />
+      <Mat color={color} roughness={0.7} tone={0.38} />
     </mesh>
   )
 }
@@ -69,7 +68,13 @@ function useBooks(seed, xa, xb, y0, maxH, gapChance = 0.12) {
       const w = 0.022 + r() * 0.03
       const h = Math.min(maxH - 0.02, 0.22 + r() * 0.12)
       if (x + w > xb) break
-      out.push({ pos: [x + w / 2, y0 + h / 2, 0], size: [w, h, 0.17 + r() * 0.05], color: BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)], rot: 0 })
+      out.push({
+        pos: [x + w / 2, y0 + h / 2, 0],
+        size: [w, h, 0.17 + r() * 0.05],
+        color: BOOK_COLORS[Math.floor(r() * BOOK_COLORS.length)],
+        rot: 0,
+        tilt: r() < 0.3 ? (r() - 0.5) * 0.09 : 0,
+      })
       x += w + 0.002
     }
     return out
@@ -78,7 +83,7 @@ function useBooks(seed, xa, xb, y0, maxH, gapChance = 0.12) {
 
 function Books({ books }) {
   return books.map((b, i) => (
-    <mesh key={i} position={[b.pos[0], b.pos[1], FRONT - 0.03 - b.size[2] / 2]} rotation={[0, b.rot, 0]} castShadow receiveShadow>
+    <mesh key={i} position={[b.pos[0], b.pos[1], FRONT - 0.03 - b.size[2] / 2]} rotation={[0, b.rot || 0, b.tilt || 0]} castShadow receiveShadow>
       <boxGeometry args={b.size} />
       <Mat color={b.color} roughness={0.85} />
     </mesh>
@@ -94,12 +99,12 @@ function FaceOut({ item, kind, x, y0, w = 0.24, h = 0.32 }) {
     <group position={[x, y0, zBase]} rotation={[-lean, 0, 0]}>
       <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[w, h, 0.008]} />
-        <meshStandardMaterial attach="material-0" color={item.cover?.paper || '#eee'} roughness={0.85} />
-        <meshStandardMaterial attach="material-1" color={item.cover?.paper || '#eee'} roughness={0.85} />
-        <meshStandardMaterial attach="material-2" color={item.cover?.paper || '#eee'} roughness={0.85} />
-        <meshStandardMaterial attach="material-3" color={item.cover?.paper || '#eee'} roughness={0.85} />
-        <meshStandardMaterial attach="material-4" map={tex} roughness={0.8} />
-        <meshStandardMaterial attach="material-5" color={item.cover?.ink || '#333'} roughness={0.85} />
+        <SketchMaterial attach="material-0" color="#e7dfd1" roughness={0.9} />
+        <SketchMaterial attach="material-1" color="#e7dfd1" roughness={0.9} />
+        <SketchMaterial attach="material-2" color="#e7dfd1" roughness={0.9} />
+        <SketchMaterial attach="material-3" color="#e7dfd1" roughness={0.9} />
+        <SketchMaterial attach="material-4" map={tex} flat roughness={0.9} />
+        <SketchMaterial attach="material-5" color="#bdb4a4" roughness={0.9} />
       </mesh>
     </group>
   )
@@ -110,11 +115,11 @@ function Bookend({ x, y0 }) {
     <group position={[x, y0, FRONT - 0.1]}>
       <mesh position={[0, 0.09, 0]} castShadow>
         <boxGeometry args={[0.012, 0.18, 0.12]} />
-        <meshStandardMaterial color={COLORS.brass} roughness={0.35} metalness={0.8} />
+        <SketchMaterial color={COLORS.brass} roughness={0.9} metalness={0} />
       </mesh>
       <mesh position={[0.03, 0.003, 0]} castShadow>
         <boxGeometry args={[0.07, 0.006, 0.12]} />
-        <meshStandardMaterial color={COLORS.brass} roughness={0.35} metalness={0.8} />
+        <SketchMaterial color={COLORS.brass} roughness={0.9} metalness={0} />
       </mesh>
     </group>
   )
@@ -142,19 +147,31 @@ function Manuscripts({ x, y0 }) {
       })}
       <mesh position={[0.02, y + 0.004, 0.02]} rotation={[0, 0.5, Math.PI / 2]} castShadow>
         <cylinderGeometry args={[0.0035, 0.0035, 0.15, 8]} />
-        <meshStandardMaterial color="#2b2926" roughness={0.4} />
+        <SketchMaterial color="#2b2926" roughness={0.9} />
       </mesh>
     </group>
   )
 }
 
+const SHELF_LABEL = {
+  journal: 'JOURNAL',
+  'op-eds': 'OP-EDS',
+  samples: 'WRITING SAMPLES',
+}
+
 function Label({ section, y }) {
-  const tex = useMemo(() => makeLabelTexture(section.numeral, section.shelfLabel), [section])
+  const tex = useMemo(() => makeLabelTexture(section.numeral, SHELF_LABEL[section.id]), [section])
   return (
-    <mesh position={[CX, y + T / 2, FRONT - 0.01 + 0.0015]}>
-      <planeGeometry args={[0.42, 0.42 * (160 / 1024)]} />
-      <meshStandardMaterial map={tex} roughness={0.35} metalness={0.6} />
-    </mesh>
+    <group position={[CX, y + 0.105, FRONT + 0.004]}>
+      <mesh position={[0, 0, -0.006]} castShadow>
+        <boxGeometry args={[0.94, 0.18, 0.007]} />
+        <SketchMaterial color="#5c5348" roughness={0.95} />
+      </mesh>
+      <mesh position={[0, 0, 0.001]}>
+        <planeGeometry args={[0.90, 0.15]} />
+        <meshBasicMaterial map={tex} toneMapped={false} />
+      </mesh>
+    </group>
   )
 }
 
@@ -195,22 +212,9 @@ function HitArea({ comp, sectionId }) {
 }
 
 export default function Bookcase() {
-  const hoveredShelf = useStore((s) => (s.hovered === 'writing' ? s.hoveredShelf : null))
-  const focusShelf = useStore((s) => (s.focus === 'writing' ? s.section : null))
-  const strips = useRef([])
-
+  const header = useMemo(() => makeShelfHeaderTexture(), [])
   const decorLow = useBooks(21, x0 + T + 0.03, x1 - T - 0.03, compartments[0].y0, compartments[0].y1 - compartments[0].y0, 0.05)
   const decorTop = useBooks(42, x0 + T + 0.03, x1 - T - 0.03, compartments[4].y0, compartments[4].y1 - compartments[4].y0, 0.08)
-
-  const active = hoveredShelf ?? focusShelf
-  useFrame((_, dt) => {
-    const idx = active ? SHELF_OF[active] ?? 2 : -1
-    strips.current.forEach((m, i) => {
-      if (!m) return
-      const on = i === idx
-      m.emissiveIntensity = THREE.MathUtils.damp(m.emissiveIntensity, on ? 3.2 : 0.5, 6, dt)
-    })
-  })
 
   return (
     <group>
@@ -232,25 +236,24 @@ export default function Bookcase() {
             <Panel args={[dw, 0.42, 0.018]} position={[dx, 0.09 + 0.21, FRONT - 0.009]} />
             <mesh position={[dx + (i ? -1 : 1) * (dw / 2 - 0.05), 0.42, FRONT + 0.004]} rotation={[Math.PI / 2, 0, 0]} castShadow>
               <cylinderGeometry args={[0.008, 0.008, 0.016, 12]} />
-              <meshStandardMaterial color={COLORS.brass} roughness={0.3} metalness={0.85} />
+              <SketchMaterial color={COLORS.brass} roughness={0.9} metalness={0} />
             </mesh>
           </group>
         )
       })}
 
-      {/* LED strips under each board (glow brighter on the active shelf) */}
-      {compartments.map((c, i) => (
-        <mesh key={i} position={[CX, c.y1 - 0.003, FRONT - 0.03]}>
-          <boxGeometry args={[W - T * 2 - 0.04, 0.004, 0.012]} />
-          <meshStandardMaterial
-            ref={(m) => (strips.current[i] = m)}
-            color="#fff1dc"
-            emissive="#ffc98a"
-            emissiveIntensity={0.5}
-            toneMapped={false}
-          />
+
+      {/* a wall-mounted title card above the bookcase */}
+      <group position={[CX, height + 0.15, -H + 0.014]}>
+        <mesh position={[0, 0, -0.005]} castShadow>
+          <boxGeometry args={[1.32, 0.20, 0.008]} />
+          <SketchMaterial color="#5c5348" roughness={0.95} />
         </mesh>
-      ))}
+        <mesh position={[0, 0, 0.001]}>
+          <planeGeometry args={[1.28, 0.175]} />
+          <meshBasicMaterial map={header} toneMapped={false} />
+        </mesh>
+      </group>
 
       {/* general books */}
       <Books books={decorLow} />
@@ -267,8 +270,6 @@ export default function Bookcase() {
           </group>
         )
       })}
-      <HitArea comp={compartments[0]} sectionId="op-eds" />
-      <HitArea comp={compartments[4]} sectionId="op-eds" />
     </group>
   )
 }

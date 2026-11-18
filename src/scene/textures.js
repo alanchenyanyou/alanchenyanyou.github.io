@@ -38,79 +38,55 @@ const shade = (h, f) => {
   return `rgb(${k(r)},${k(g)},${k(b)})`
 }
 
-// ---------- oak floor: planks run along x, 4.4 m covered by one 2.2 m tile repeated twice
+// ---------- floor: ink plank seams + a few grain lines, no wood colour
 export function makeWoodTexture() {
   const S = 2048
   const [c, g] = canvas(S, S)
   const r = rng(11)
   const rows = 16
   const rowH = S / rows
-  const base = '#b58a5f'
-  g.fillStyle = base
+  g.fillStyle = '#f3efe6'
   g.fillRect(0, 0, S, S)
+
+  const ink = (a) => `rgba(38,34,29,${a})`
   for (let i = 0; i < rows; i++) {
     let x = -r() * S * 0.6
     const y = i * rowH
     while (x < S) {
       const len = S * (0.45 + r() * 0.4)
-      const tone = 0.9 + r() * 0.16
-      const grd = g.createLinearGradient(0, y, 0, y + rowH)
-      grd.addColorStop(0, shade(base, tone * 1.02))
-      grd.addColorStop(1, shade(base, tone * 0.97))
-      g.fillStyle = grd
-      const draw = (ox) => g.fillRect(x + ox, y, len, rowH)
-      draw(0)
-      if (x + len > S) draw(-S)
-      // grain
+      // a little warp in the plank grain, never a fill
       g.save()
       g.beginPath()
       g.rect(x, y, len, rowH)
       if (x + len > S) g.rect(x - S, y, len, rowH)
       g.clip()
-      for (let k = 0; k < 18; k++) {
-        const gy = y + r() * rowH
+      const grains = 3 + Math.floor(r() * 4)
+      for (let k = 0; k < grains; k++) {
+        const gy = y + rowH * (0.12 + r() * 0.76)
         const amp = 1 + r() * 3
-        const freq = 0.002 + r() * 0.006
+        const freq = 0.002 + r() * 0.005
         const ph = r() * 10
-        g.strokeStyle = `rgba(${r() > 0.5 ? '70,42,20' : '235,205,165'},${0.05 + r() * 0.08})`
-        g.lineWidth = 0.6 + r() * 1.6
+        g.strokeStyle = ink(0.12 + r() * 0.18)
+        g.lineWidth = 0.7 + r() * 0.8
         g.beginPath()
-        for (let gx = x - 4; gx <= x + len + 4; gx += 12) {
+        for (let gx = x - 4; gx <= x + len + 4; gx += 14) {
           const yy = gy + Math.sin(gx * freq + ph) * amp
           gx === x - 4 ? g.moveTo(gx, yy) : g.lineTo(gx, yy)
         }
         g.stroke()
-        if (x + len > S) {
-          g.save()
-          g.translate(-S, 0)
-          g.stroke()
-          g.restore()
-        }
-      }
-      // a knot now and then
-      if (r() > 0.82) {
-        const kx = x + r() * len
-        const ky = y + rowH * (0.3 + r() * 0.4)
-        const rad = g.createRadialGradient(kx, ky, 0, kx, ky, 10 + r() * 8)
-        rad.addColorStop(0, 'rgba(80,48,22,0.35)')
-        rad.addColorStop(1, 'rgba(80,48,22,0)')
-        g.fillStyle = rad
-        g.fillRect(kx - 30, ky - 30, 60, 60)
       }
       g.restore()
-      // end joint
-      g.fillStyle = 'rgba(60,36,18,0.55)'
-      g.fillRect(((x + len) % S + S) % S, y, 2, rowH)
+      // butt joint at the end of each board
+      g.fillStyle = ink(0.6)
+      g.fillRect(((x + len) % S + S) % S, y, 7, rowH)
       x += len
     }
     // seam between rows
-    g.fillStyle = 'rgba(55,32,15,0.55)'
-    g.fillRect(0, y, S, 2)
-    g.fillStyle = 'rgba(255,235,205,0.12)'
-    g.fillRect(0, y + 2, S, 1)
+    g.fillStyle = ink(0.68)
+    g.fillRect(0, y, S, 8)
   }
   const t = finish(c, { repeat: true, aniso: 16 })
-  t.repeat.set(2, 2)
+  t.repeat.set(1, 1)
   return t
 }
 
@@ -160,27 +136,59 @@ export function makeNoiseTexture(size = 128) {
   return t
 }
 
-// ---------- the two sheets on the wall: just a C and a V
+// ---------- the two sheets on the wall: a big inked C / V with a drawn border
 export function makeLetterTexture(letter) {
   const W = 1024
   const H = Math.round(W * 1.4142)
   const [c, g] = canvas(W, H)
-  g.fillStyle = '#fbfaf6'
+  g.fillStyle = '#fbf8f0'
   g.fillRect(0, 0, W, H)
-  // faint paper fibre
   const r = rng(letter.charCodeAt(0))
-  for (let i = 0; i < 2600; i++) {
-    g.fillStyle = `rgba(120,105,85,${r() * 0.035})`
+  for (let i = 0; i < 3200; i++) {
+    g.fillStyle = `rgba(105,92,74,${r() * 0.045})`
     g.fillRect(r() * W, r() * H, 1 + r() * 2, 1)
   }
-  g.fillStyle = '#1c1a18'
+
+  // hand-drawn double border, deliberately a little off-square
+  const border = (inset, alpha, width) => {
+    g.save()
+    g.strokeStyle = `rgba(28,27,25,${alpha})`
+    g.lineWidth = width
+    g.lineJoin = 'round'
+    const j = () => (r() - 0.5) * 3
+    g.beginPath()
+    g.moveTo(inset + j(), inset + j())
+    g.lineTo(W - inset + j(), inset + j())
+    g.lineTo(W - inset + j(), H - inset + j())
+    g.lineTo(inset + j(), H - inset + j())
+    g.closePath()
+    g.stroke()
+    g.restore()
+  }
+  border(34, 0.52, 4)
+  border(48, 0.22, 2)
+
+  g.fillStyle = '#141312'
   g.textAlign = 'center'
   g.textBaseline = 'alphabetic'
-  g.font = `400 ${Math.round(W * 0.74)}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`
+  g.font = `700 ${Math.round(W * 0.82)}px "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif`
   const m = g.measureText(letter)
-  const asc = m.actualBoundingBoxAscent || W * 0.5
+  const asc = m.actualBoundingBoxAscent || W * 0.56
   const desc = m.actualBoundingBoxDescent || 0
-  g.fillText(letter, W / 2, H * 0.47 + (asc - desc) / 2)
+  g.fillText(letter, W / 2, H * 0.46 + (asc - desc) / 2)
+
+  // a small typeset caption makes the pair read as CURRICULUM VITAE at a glance
+  g.strokeStyle = 'rgba(28,27,25,0.45)'
+  g.lineWidth = 2
+  g.beginPath()
+  g.moveTo(W * 0.34, H * 0.84)
+  g.lineTo(W * 0.66, H * 0.84)
+  g.stroke()
+  g.fillStyle = 'rgba(28,27,25,0.75)'
+  g.font = '500 28px "Cormorant Garamond", Georgia, serif'
+  g.letterSpacing = '9px'
+  g.fillText('CURRICULUM VITAE', W / 2, H * 0.90)
+  g.letterSpacing = '0px'
   return finish(c, { aniso: 16 })
 }
 
@@ -195,28 +203,40 @@ export function makeSoftShadowTexture() {
   return finish(c, { srgb: false, aniso: 1 })
 }
 
-// ---------- brass label plates on the shelves
+// ---------- paper gallery labels inside the three writing bays
 export function makeLabelTexture(numeral, text) {
   const W = 1024
-  const H = 160
+  const H = 170
   const [c, g] = canvas(W, H)
-  const grd = g.createLinearGradient(0, 0, 0, H)
-  grd.addColorStop(0, '#d9bf8a')
-  grd.addColorStop(0.45, '#b8955a')
-  grd.addColorStop(1, '#8f6f3d')
-  g.fillStyle = grd
+  g.fillStyle = '#f7f2e8'
   g.fillRect(0, 0, W, H)
-  g.strokeStyle = 'rgba(60,40,15,0.45)'
+  const r = rng(text.length * 31)
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(80,65,48,${r() * 0.05})`
+    g.fillRect(r() * W, r() * H, 1 + r() * 2, 1)
+  }
+  g.strokeStyle = 'rgba(28,27,25,0.7)'
   g.lineWidth = 4
-  g.strokeRect(6, 6, W - 12, H - 12)
-  g.fillStyle = '#3a2a14'
-  g.textAlign = 'center'
+  g.strokeRect(10, 10, W - 20, H - 20)
+  g.strokeStyle = 'rgba(28,27,25,0.22)'
+  g.lineWidth = 2
+  g.strokeRect(18, 18, W - 36, H - 36)
+
+  g.fillStyle = '#1c1b19'
   g.textBaseline = 'middle'
-  g.font = '500 64px "Cormorant Garamond", Georgia, serif'
-  const label = `${numeral}  ·  ${text.toUpperCase()}`
-  // letter-spaced by hand
-  const spaced = label.split('').join(' ')
-  g.fillText(spaced, W / 2, H / 2 + 4)
+  g.textAlign = 'left'
+  g.font = '700 104px "Cormorant Garamond", Georgia, serif'
+  g.fillText(numeral, 36, H / 2 + 4)
+  g.strokeStyle = 'rgba(28,27,25,0.45)'
+  g.lineWidth = 2
+  g.beginPath()
+  g.moveTo(132, 30)
+  g.lineTo(132, H - 30)
+  g.stroke()
+
+  g.font = '700 108px "Cormorant Garamond", Georgia, serif'
+  g.letterSpacing = '0px'
+  g.fillText(text.toUpperCase(), 164, H / 2 + 2)
   return finish(c, { aniso: 16 })
 }
 
@@ -235,61 +255,70 @@ function wrap(g, text, maxW) {
   return lines
 }
 
-// ---------- face-out covers for op-eds and writing samples
+// ---------- face-out covers for op-eds and writing samples (ink on paper)
 export function makeCoverTexture(item, kind) {
   const W = 768
   const H = 1024
   const [c, g] = canvas(W, H)
-  const { paper = '#f1ede6', ink = '#1f1d1a', accent = '#7a3b2e' } = item.cover || {}
-  g.fillStyle = paper
+  g.fillStyle = '#f3eee4'
   g.fillRect(0, 0, W, H)
   const r = rng(item.id.length * 97)
-  for (let i = 0; i < 1800; i++) {
-    g.fillStyle = `rgba(90,75,60,${r() * 0.04})`
+  for (let i = 0; i < 2200; i++) {
+    g.fillStyle = `rgba(85,70,54,${r() * 0.045})`
     g.fillRect(r() * W, r() * H, 1 + r() * 2, 1)
   }
   const pad = 70
-  g.fillStyle = accent
-  g.fillRect(pad, pad, W - pad * 2, 10)
-  g.fillStyle = ink
+  g.strokeStyle = 'rgba(28,27,25,0.55)'
+  g.lineWidth = 4
+  g.strokeRect(28, 28, W - 56, H - 56)
+  g.fillStyle = '#1c1b19'
+  g.fillRect(pad, pad, W - pad * 2, 9)
   g.textAlign = 'left'
   g.textBaseline = 'top'
-  g.font = '500 34px Inter, Helvetica, Arial, sans-serif'
-  const eyebrow = (kind === 'sample' ? 'WRITING SAMPLE' : item.outlet.toUpperCase()).split('').join(' ')
-  g.fillText(eyebrow, pad, pad + 40)
-  g.font = '500 76px "Cormorant Garamond", Georgia, serif'
+  g.font = '600 30px Inter, Helvetica, Arial, sans-serif'
+  const eyebrow = (kind === 'sample' ? 'WRITING SAMPLE' : item.outlet.toUpperCase()).split('').join(' ')
+  g.fillText(eyebrow, pad, pad + 38)
+  g.font = '600 76px "Cormorant Garamond", Georgia, serif'
   const lines = wrap(g, item.title, W - pad * 2)
   let y = pad + 130
   for (const l of lines.slice(0, 6)) {
     g.fillText(l, pad, y)
     y += 82
   }
-  g.fillStyle = accent
-  g.fillRect(pad, H - pad - 70, 90, 4)
-  g.fillStyle = ink
+  g.fillStyle = '#1c1b19'
+  g.fillRect(pad, H - pad - 78, 90, 4)
   g.font = 'italic 400 40px "Cormorant Garamond", Georgia, serif'
-  g.fillText(kind === 'sample' ? 'Yanyou (Alan) Chen' : item.date, pad, H - pad - 50)
+  g.fillText(kind === 'sample' ? 'Yanyou (Alan) Chen' : item.date, pad, H - pad - 56)
   return finish(c, { aniso: 16 })
 }
 
-// ---------- rug under the game table
+// ---------- rug under the game table: woven linework only
 export function makeRugTexture() {
   const W = 1024
   const H = 768
   const [c, g] = canvas(W, H)
-  g.fillStyle = '#d9cdbb'
+  g.fillStyle = '#f4efe5'
   g.fillRect(0, 0, W, H)
   const r = rng(3)
   for (let i = 0; i < 26000; i++) {
-    g.fillStyle = r() > 0.5 ? `rgba(255,250,240,${r() * 0.12})` : `rgba(120,100,75,${r() * 0.1})`
-    g.fillRect(r() * W, r() * H, 2, 2)
+    g.fillStyle = `rgba(38,34,29,${r() * 0.035})`
+    g.fillRect(r() * W, r() * H, 2, 1)
   }
-  g.strokeStyle = 'rgba(126,104,78,0.55)'
-  g.lineWidth = 10
+  g.strokeStyle = 'rgba(28,27,25,0.5)'
+  g.lineWidth = 8
   g.strokeRect(46, 46, W - 92, H - 92)
-  g.strokeStyle = 'rgba(126,104,78,0.3)'
+  g.strokeStyle = 'rgba(28,27,25,0.25)'
   g.lineWidth = 3
   g.strokeRect(70, 70, W - 140, H - 140)
+  // a few diagonal weave lines, evenly spaced
+  g.strokeStyle = 'rgba(28,27,25,0.08)'
+  g.lineWidth = 2
+  for (let x = -H; x < W + H; x += 28) {
+    g.beginPath()
+    g.moveTo(x, 80)
+    g.lineTo(x + H - 160, H - 80)
+    g.stroke()
+  }
   return finish(c, { aniso: 8 })
 }
 
@@ -313,7 +342,7 @@ export function makeScreenTexture(src) {
     const dw = img.width * s
     const dh = img.height * s
     // keep faces in frame: anchor the crop toward the upper third
-    g.drawImage(img, (W - dw) / 2, (H - dh) * 0.3, dw, dh)
+    g.drawImage(img, (W - dw) / 2, (H - dh) * 0.12, dw, dh)
     const sheen = g.createLinearGradient(0, 0, W, H)
     sheen.addColorStop(0, 'rgba(255,255,255,0.10)')
     sheen.addColorStop(0.45, 'rgba(255,255,255,0)')
@@ -323,4 +352,281 @@ export function makeScreenTexture(src) {
   }
   img.src = src
   return tex
+}
+
+// ---------- framed school crests on the wall facing the monitor
+export function makeCrestTexture(school) {
+  const W = 640
+  const H = 820
+  const [c, g] = canvas(W, H)
+  const isUol = school === 'uol'
+  const ink = '#191816'
+  g.fillStyle = '#f5f0e6'
+  g.fillRect(0, 0, W, H)
+  const r = rng(isUol ? 71 : 97)
+  for (let i = 0; i < 1800; i++) {
+    g.fillStyle = `rgba(95,80,62,${r() * 0.045})`
+    g.fillRect(r() * W, r() * H, 1 + r() * 2, 1)
+  }
+
+  const border = (inset, alpha, width) => {
+    g.save()
+    g.strokeStyle = `rgba(25,24,22,${alpha})`
+    g.lineWidth = width
+    const j = () => (r() - 0.5) * 3
+    g.beginPath()
+    g.moveTo(inset + j(), inset + j())
+    g.lineTo(W - inset + j(), inset + j())
+    g.lineTo(W - inset + j(), H - inset + j())
+    g.lineTo(inset + j(), H - inset + j())
+    g.closePath()
+    g.stroke()
+    g.restore()
+  }
+  border(26, 0.55, 5)
+  border(40, 0.22, 2)
+
+  g.fillStyle = 'rgba(25,24,22,0.72)'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = '600 20px Inter, Helvetica, Arial, sans-serif'
+  g.letterSpacing = '9px'
+  g.fillText('ALUMNI', W / 2, 92)
+  g.letterSpacing = '0px'
+
+  // shield
+  const sx = W / 2
+  const sy = 330
+  const sw = 220
+  const sh = 280
+  const shield = () => {
+    g.beginPath()
+    g.moveTo(sx - sw / 2, sy - sh / 2)
+    g.lineTo(sx + sw / 2, sy - sh / 2)
+    g.lineTo(sx + sw / 2, sy + 30)
+    g.quadraticCurveTo(sx + sw / 2, sy + sh / 2, sx, sy + sh / 2 + 26)
+    g.quadraticCurveTo(sx - sw / 2, sy + sh / 2, sx - sw / 2, sy + 30)
+    g.closePath()
+  }
+  g.save()
+  shield()
+  g.clip()
+  g.strokeStyle = 'rgba(25,24,22,0.16)'
+  g.lineWidth = 2
+  for (let x = sx - sw; x < sx + sw; x += 12) {
+    g.beginPath()
+    g.moveTo(x, sy - sh / 2)
+    g.lineTo(x + sh, sy + sh / 2)
+    g.stroke()
+  }
+  g.restore()
+  g.strokeStyle = ink
+  g.lineWidth = 6
+  shield()
+  g.stroke()
+
+  if (isUol) {
+    // open book + a little torch
+    g.strokeStyle = ink
+    g.lineWidth = 5
+    g.beginPath()
+    g.moveTo(sx, sy - 25)
+    g.quadraticCurveTo(sx - 30, sy - 52, sx - 82, sy - 32)
+    g.lineTo(sx - 82, sy + 46)
+    g.quadraticCurveTo(sx - 30, sy + 28, sx, sy + 48)
+    g.quadraticCurveTo(sx + 30, sy + 28, sx + 82, sy + 46)
+    g.lineTo(sx + 82, sy - 32)
+    g.quadraticCurveTo(sx + 30, sy - 52, sx, sy - 25)
+    g.stroke()
+    g.beginPath()
+    g.moveTo(sx, sy - 25)
+    g.lineTo(sx, sy + 48)
+    g.stroke()
+    for (let i = 0; i < 4; i++) {
+      g.strokeStyle = `rgba(25,24,22,${0.32 - i * 0.04})`
+      g.lineWidth = 2
+      g.beginPath()
+      g.moveTo(sx - 62 + i * 7, sy - 12)
+      g.lineTo(sx - 14, sy - 12 + i * 11)
+      g.stroke()
+      g.beginPath()
+      g.moveTo(sx + 62 - i * 7, sy - 12)
+      g.lineTo(sx + 14, sy - 12 + i * 11)
+      g.stroke()
+    }
+    // torch above the book
+    g.strokeStyle = ink
+    g.lineWidth = 5
+    g.beginPath()
+    g.moveTo(sx, sy - 96)
+    g.lineTo(sx, sy - 150)
+    g.stroke()
+    g.beginPath()
+    g.moveTo(sx - 16, sy - 146)
+    g.quadraticCurveTo(sx - 8, sy - 184, sx, sy - 198)
+    g.quadraticCurveTo(sx + 12, sy - 176, sx + 18, sy - 146)
+    g.closePath()
+    g.stroke()
+  } else {
+    // a stylised lion of Singapore, drawn as a sun-mane medallion
+    const lx = sx
+    const ly = sy + 2
+    g.strokeStyle = ink
+    g.lineWidth = 5
+    g.beginPath()
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2
+      const r0 = 86
+      const r1 = i % 2 === 0 ? 106 : 92
+      const x = lx + Math.cos(a) * r1
+      const y = ly + Math.sin(a) * r1
+      i === 0 ? g.moveTo(x, y) : g.lineTo(x, y)
+      const a2 = ((i + 1) / 18) * Math.PI * 2
+      g.lineTo(lx + Math.cos(a2) * r0, ly + Math.sin(a2) * r0)
+    }
+    g.closePath()
+    g.stroke()
+    g.lineWidth = 4
+    g.beginPath()
+    g.ellipse(lx, ly + 2, 52, 62, 0, 0, Math.PI * 2)
+    g.stroke()
+    // ears
+    g.beginPath()
+    g.moveTo(lx - 38, ly - 54)
+    g.lineTo(lx - 62, ly - 88)
+    g.lineTo(lx - 20, ly - 72)
+    g.stroke()
+    g.beginPath()
+    g.moveTo(lx + 38, ly - 54)
+    g.lineTo(lx + 62, ly - 88)
+    g.lineTo(lx + 20, ly - 72)
+    g.stroke()
+    // eyes + nose + whiskers
+    g.fillStyle = ink
+    g.beginPath()
+    g.arc(lx - 18, ly - 14, 5, 0, Math.PI * 2)
+    g.arc(lx + 18, ly - 14, 5, 0, Math.PI * 2)
+    g.fill()
+    g.beginPath()
+    g.moveTo(lx, ly + 2)
+    g.lineTo(lx - 7, ly + 12)
+    g.lineTo(lx + 7, ly + 12)
+    g.closePath()
+    g.fill()
+    g.strokeStyle = 'rgba(25,24,22,0.6)'
+    g.lineWidth = 2
+    for (const s of [-1, 1]) {
+      g.beginPath()
+      g.moveTo(lx + s * 8, ly + 20)
+      g.lineTo(lx + s * 42, ly + 16)
+      g.stroke()
+      g.beginPath()
+      g.moveTo(lx + s * 8, ly + 26)
+      g.lineTo(lx + s * 40, ly + 32)
+      g.stroke()
+    }
+    // sea
+    g.strokeStyle = ink
+    g.lineWidth = 3
+    for (let i = 0; i < 3; i++) {
+      g.beginPath()
+      g.moveTo(sx - 70, sy + 82 + i * 9)
+      g.quadraticCurveTo(sx - 35, sy + 72 + i * 9, sx, sy + 82 + i * 9)
+      g.quadraticCurveTo(sx + 35, sy + 92 + i * 9, sx + 70, sy + 82 + i * 9)
+      g.stroke()
+    }
+  }
+
+  // school initials banner under the shield
+  g.fillStyle = '#f5f0e6'
+  g.strokeStyle = ink
+  g.lineWidth = 4
+  g.beginPath()
+  g.moveTo(sx - 98, sy + sh / 2 + 30)
+  g.lineTo(sx + 98, sy + sh / 2 + 30)
+  g.lineTo(sx + 78, sy + sh / 2 + 86)
+  g.lineTo(sx - 78, sy + sh / 2 + 86)
+  g.closePath()
+  g.fill()
+  g.stroke()
+  g.fillStyle = ink
+  g.font = '700 48px "Cormorant Garamond", Georgia, serif'
+  g.fillText(isUol ? 'UOL' : 'NUS · LKY', sx, sy + sh / 2 + 60)
+
+  // school name
+  g.fillStyle = ink
+  if (isUol) {
+    g.font = '700 44px "Cormorant Garamond", Georgia, serif'
+    g.fillText('UNIVERSITY OF LONDON', W / 2, 612)
+    g.font = '400 18px Inter, Helvetica, Arial, sans-serif'
+    g.fillStyle = 'rgba(25,24,22,0.7)'
+    g.fillText('LONDON', W / 2, 646)
+  } else {
+    g.font = '700 36px "Cormorant Garamond", Georgia, serif'
+    g.fillText('NATIONAL UNIVERSITY', W / 2, 602)
+    g.fillText('OF SINGAPORE', W / 2, 642)
+    g.font = '600 19px Inter, Helvetica, Arial, sans-serif'
+    g.fillStyle = 'rgba(25,24,22,0.7)'
+    g.fillText('LEE KUAN YEW SCHOOL OF PUBLIC POLICY', W / 2, 674)
+  }
+
+  // seal
+  g.strokeStyle = ink
+  g.lineWidth = 3
+  g.beginPath()
+  g.arc(W - 96, H - 92, 40, 0, Math.PI * 2)
+  g.stroke()
+  g.beginPath()
+  g.arc(W - 96, H - 92, 31, 0, Math.PI * 2)
+  g.stroke()
+  g.save()
+  g.beginPath()
+  g.arc(W - 96, H - 92, 31, 0, Math.PI * 2)
+  g.clip()
+  g.strokeStyle = 'rgba(25,24,22,0.3)'
+  g.lineWidth = 2
+  for (let x = W - 140; x < W - 40; x += 8) {
+    g.beginPath()
+    g.moveTo(x, H - 140)
+    g.lineTo(x + 60, H - 40)
+    g.stroke()
+  }
+  g.restore()
+  g.fillStyle = ink
+  g.font = '600 13px Inter, Helvetica, Arial, sans-serif'
+  g.fillText(isUol ? 'UOL' : 'ALUMNI', W - 96, H - 92)
+
+  g.textAlign = 'left'
+  g.fillStyle = 'rgba(25,24,22,0.6)'
+  g.font = 'italic 16px "Cormorant Garamond", Georgia, serif'
+  g.fillText(isUol ? 'London' : 'Singapore', 60, H - 82)
+  return finish(c, { aniso: 16 })
+}
+
+// ---------- small header card above the three writing shelves
+export function makeShelfHeaderTexture() {
+  const W = 1024
+  const H = 200
+  const [c, g] = canvas(W, H)
+  g.fillStyle = '#1c1b19'
+  g.fillRect(0, 0, W, H)
+  const r = rng(808)
+  for (let i = 0; i < 700; i++) {
+    g.fillStyle = `rgba(243,239,230,${r() * 0.05})`
+    g.fillRect(r() * W, r() * H, 1 + r() * 2, 1)
+  }
+  g.strokeStyle = 'rgba(243,239,230,0.55)'
+  g.lineWidth = 4
+  g.strokeRect(14, 14, W - 28, H - 28)
+  g.fillStyle = '#f3efe6'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = '700 92px "Cormorant Garamond", Georgia, serif'
+  g.letterSpacing = '5px'
+  g.fillText('SELECTED WRITINGS', W / 2, 78)
+  g.letterSpacing = '0px'
+  g.font = '500 40px Inter, Helvetica, Arial, sans-serif'
+  g.fillStyle = 'rgba(243,239,230,0.78)'
+  g.fillText('JOURNAL  ·  OP-EDS  ·  WRITING SAMPLES', W / 2, 146)
+  return finish(c, { aniso: 16 })
 }

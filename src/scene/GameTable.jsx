@@ -8,6 +8,7 @@ import { useInteractive } from './interaction'
 import { useStore } from '../store'
 import { games } from '../content/profile'
 import { Chair } from './Desk'
+import SketchMaterial from './sketch/SketchMaterial'
 
 const CUBE_COLORS = ['#2c4f8c', '#b2312b', '#5f6f7f', '#d0a63a']
 
@@ -30,18 +31,18 @@ function GameBox({ hovered }) {
       {/* bottom tray */}
       <mesh position={[0, D * 0.42, 0]} castShadow receiveShadow>
         <boxGeometry args={[B - 0.004, D * 0.84, B - 0.004]} />
-        <meshStandardMaterial color="#e9e3d8" roughness={0.8} />
+        <SketchMaterial color="#e9e3d8" roughness={0.9} />
       </mesh>
       {/* lid */}
       <group ref={lid}>
         <mesh position={[0, D * 0.62, 0]} castShadow receiveShadow>
           <boxGeometry args={[B, D * 0.76, B]} />
-          <meshStandardMaterial attach="material-0" color={side} roughness={0.55} />
-          <meshStandardMaterial attach="material-1" color={side} roughness={0.55} />
-          <meshStandardMaterial attach="material-2" map={cover} roughness={0.45} />
-          <meshStandardMaterial attach="material-3" color={side} roughness={0.55} />
-          <meshStandardMaterial attach="material-4" color={side} roughness={0.55} />
-          <meshStandardMaterial attach="material-5" color={side} roughness={0.55} />
+          <SketchMaterial attach="material-0" color={side} roughness={0.9} />
+          <SketchMaterial attach="material-1" color={side} roughness={0.9} />
+          <meshBasicMaterial attach="material-2" map={cover} toneMapped={false} />
+          <SketchMaterial attach="material-3" color={side} roughness={0.9} />
+          <SketchMaterial attach="material-4" color={side} roughness={0.9} />
+          <SketchMaterial attach="material-5" color={side} roughness={0.9} />
         </mesh>
       </group>
     </group>
@@ -66,7 +67,7 @@ function Pieces() {
       {cubes.map((c, i) => (
         <mesh key={i} position={c.pos} rotation={[0, c.rot, 0]} castShadow>
           <boxGeometry args={[0.014, 0.014, 0.014]} />
-          <meshStandardMaterial color={c.color} roughness={0.5} />
+          <SketchMaterial color={c.color} roughness={0.9} />
         </mesh>
       ))}
       {[
@@ -75,7 +76,7 @@ function Pieces() {
       ].map(([x, , z, ry], i) => (
         <mesh key={i} position={[x, 0.006, z]} rotation={[0, ry, 0]} castShadow receiveShadow>
           <boxGeometry args={[0.063, 0.012, 0.088]} />
-          <meshStandardMaterial color={i ? '#e8e1d3' : '#1d3a40'} roughness={0.7} />
+          <SketchMaterial color={i ? '#e8e1d3' : '#1d3a40'} roughness={0.9} />
         </mesh>
       ))}
     </group>
@@ -94,18 +95,18 @@ export default function GameTable() {
     <group>
       <mesh position={[x - 0.1, 0.016, z - 0.05]} receiveShadow>
         <boxGeometry args={[2.0, 0.008, 1.6]} />
-        <meshStandardMaterial map={rug} roughness={1} />
+        <SketchMaterial map={rug} roughness={1} />
       </mesh>
 
       <group {...handlers}>
         <group position={[x, 0, z]}>
           <mesh position={[0, top - 0.02, 0]} castShadow receiveShadow>
             <boxGeometry args={[size, 0.04, size]} />
-            <meshStandardMaterial color={COLORS.walnut} roughness={0.5} />
+            <SketchMaterial color={COLORS.walnut} roughness={0.9} />
           </mesh>
           <mesh position={[0, top + 0.0012, 0]} receiveShadow>
             <boxGeometry args={[size - 0.1, 0.003, size - 0.1]} />
-            <meshStandardMaterial color={COLORS.felt} roughness={1} />
+            <SketchMaterial color={COLORS.felt} roughness={1} />
           </mesh>
           {/* apron */}
           {[0, 1, 2, 3].map((i) => (
@@ -115,7 +116,7 @@ export default function GameTable() {
               castShadow
             >
               <boxGeometry args={i < 2 ? [0.02, 0.07, size - 0.14] : [size - 0.14, 0.07, 0.02]} />
-              <meshStandardMaterial color={COLORS.walnutDark} roughness={0.55} />
+              <SketchMaterial color={COLORS.walnutDark} roughness={0.9} />
             </mesh>
           ))}
           {[
@@ -126,7 +127,7 @@ export default function GameTable() {
           ].map(([sx, sz], i) => (
             <mesh key={i} position={[sx * inset, legH / 2, sz * inset]} rotation={[0, Math.PI / 4, 0]} castShadow>
               <cylinderGeometry args={[0.03, 0.019, legH, 4]} />
-              <meshStandardMaterial color={COLORS.walnutDark} roughness={0.55} />
+              <SketchMaterial color={COLORS.walnutDark} roughness={0.9} />
             </mesh>
           ))}
           <group position={[-0.02, top + 0.003, 0.0]} rotation={[0, Math.PI / 4 - 0.14, 0]}>
