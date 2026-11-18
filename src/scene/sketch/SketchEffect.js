@@ -1,5 +1,5 @@
 import { BlendFunction, Effect } from 'postprocessing'
-import { Uniform } from 'three'
+import { Uniform, Vector2 } from 'three'
 import { COLOR } from './palette'
 
 // One composite full-screen effect: paper grain + a soft page vignette + ink
@@ -16,6 +16,10 @@ uniform float uGrain;
 uniform float uVignette;
 uniform float uBoil;
 uniform float uPixelRatio;
+uniform vec2 uWashCenter;
+uniform float uWashRadius;
+uniform vec3 uWashColor;
+uniform float uWashAmount;
 
 float skHash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -136,6 +140,43 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   float vig = smoothstep(0.32, 0.98, length((uv - 0.5) * vec2(resolution.x / resolution.y, 1.0) * 1.25));
   base *= 1.0 - uVignette * vig;
 
+  // Watercolour bloom under the ink. Screen-space so it is cheap and always
+  // sits on top of the paper, but the edge is shaped by noise so it reads as
+  // pigment bleeding into the sheet rather than a soft circular decal.
+  if (uWashAmount > 0.001) {
+    vec2 washUv = vec2((uv.x - uWashCenter.x) * (resolution.x / resolution.y), uv.y - uWashCenter.y);
+    float rad = length(washUv) / max(uWashRadius, 0.001);
+    float ang = atan(washUv.y, washUv.x);
+    float shape = skFbm(vec2(cos(ang), sin(ang)) * 2.3 + 17.0);
+    float edge = 1.0 + (shape - 0.5) * 0.38;
+    float d = rad / edge;
+    float body = 1.0 - smoothstep(0.55, 1.0, d);
+    float bleed = 1.0 - smoothstep(0.55, 1.28, d);
+    float grainW = skNoise(uv * resolution / 2.2 + 5.0);
+    float rim = smoothstep(0.55, 0.82, d) * (1.0 - smoothstep(0.82, 1.08, d));
+    float blotch = skFbm(uv * 9.0 + 2.0);
+    float mask = clamp(body * (0.58 + 0.42 * grainW) + bleed * 0.10 + rim * 0.28, 0.0, 1.0);
+    mask *= 0.68 + 0.52 * blotch;
+    mask *= 0.82 + 0.18 * tooth;
+    float alpha = clamp(mask, 0.0, 1.0) * uWashAmount * 0.62;
+
+    // Pigment tints the paper, while dark ink stays dark: a small watercolour
+    // wash under a pen drawing, not an airbrushed colour overlay.
+    float baseLum = dot(base, vec3(0.2126, 0.7152, 0.0722));
+    vec3 pigment = uWashColor;
+    float pigmentLum = dot(pigment, vec3(0.2126, 0.7152, 0.0722));
+    float cool = smoothstep(0.0, 0.12, uWashColor.b - uWashColor.r);
+    float boost = mix(1.15, 1.95, cool);
+    pigment = clamp(mix(vec3(pigmentLum), pigment, boost), 0.0, 1.0);
+    pigment *= 0.90 + 0.10 * grainW;
+    vec3 tint = mix(base, pigment, 0.80);
+    vec3 inkSafe = base * (0.55 + 0.45 * pigment);
+    vec3 washed = mix(inkSafe, tint, smoothstep(0.08, 0.65, baseLum));
+    base = mix(base, washed, alpha);
+    // a little pooled pigment at the rim
+    base = mix(base, base * pigment * 0.85, rim * uWashAmount * 0.25);
+  }
+
   vec3 color = mix(base, uInk, clamp(line, 0.0, 1.0));
   outputColor = vec4(color, 1.0);
 }
@@ -156,6 +197,10 @@ export class SketchEffect extends Effect {
         ['uVignette', new Uniform(0.1)],
         ['uBoil', new Uniform(0.0)],
         ['uPixelRatio', new Uniform(1.0)],
+        ['uWashCenter', new Uniform(new Vector2(0.5, 0.5))],
+        ['uWashRadius', new Uniform(0.12)],
+        ['uWashColor', new Uniform(COLOR.ochre.clone())],
+        ['uWashAmount', new Uniform(0.0)],
       ]),
     })
 

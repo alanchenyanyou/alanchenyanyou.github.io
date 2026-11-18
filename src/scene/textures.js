@@ -322,27 +322,65 @@ export function makeRugTexture() {
   return finish(c, { aniso: 8 })
 }
 
-// ---------- monitor wallpaper: the avatar photo, cropped to 16:9
+// ---------- monitor wallpaper: a 4:5 portrait on a 16:9 paper desktop
 export function makeScreenTexture(src) {
   const W = 1280
   const H = 720
   const [c, g] = canvas(W, H)
-  const fallback = () => {
-    const grd = g.createLinearGradient(0, 0, W, H)
-    grd.addColorStop(0, '#d8c9b8')
-    grd.addColorStop(1, '#9d8a78')
-    g.fillStyle = grd
-    g.fillRect(0, 0, W, H)
+  g.fillStyle = '#f3efe6'
+  g.fillRect(0, 0, W, H)
+  const r = rng(29)
+  for (let i = 0; i < 2600; i++) {
+    g.fillStyle = `rgba(90,74,56,${r() * 0.045})`
+    g.fillRect(r() * W, r() * H, 1 + r() * 2, 1)
   }
-  fallback()
+
   const tex = finish(c, { aniso: 8 })
   const img = new Image()
   img.onload = () => {
-    const s = Math.max(W / img.width, H / img.height)
-    const dw = img.width * s
-    const dh = img.height * s
-    // keep faces in frame: anchor the crop toward the upper third
-    g.drawImage(img, (W - dw) / 2, (H - dh) * 0.12, dw, dh)
+    // A normal portrait ratio: 4:5, not a hard 16:9 face crop.
+    const targetAspect = 4 / 5
+    let cw = img.width
+    let ch = cw / targetAspect
+    if (ch > img.height) {
+      ch = img.height
+      cw = ch * targetAspect
+    }
+    const sx = (img.width - cw) / 2
+    const sy = (img.height - ch) * 0.15
+    const photoH = H * 0.86
+    const photoW = photoH * targetAspect
+    const x = (W - photoW) / 2
+    const y = (H - photoH) / 2
+
+    // a soft paper shadow, then the portrait
+    g.save()
+    g.shadowColor = 'rgba(40,30,20,0.22)'
+    g.shadowBlur = 18
+    g.shadowOffsetY = 10
+    g.fillStyle = '#ffffff'
+    g.fillRect(x, y, photoW, photoH)
+    g.restore()
+    g.drawImage(img, sx, sy, cw, ch, x, y, photoW, photoH)
+    g.strokeStyle = 'rgba(28,27,25,0.55)'
+    g.lineWidth = 2
+    g.strokeRect(x + 1, y + 1, photoW - 2, photoH - 2)
+
+    // a quiet caption on the desk paper
+    g.strokeStyle = 'rgba(28,27,25,0.35)'
+    g.lineWidth = 1
+    g.beginPath()
+    g.moveTo(W / 2 - 72, H - 34)
+    g.lineTo(W / 2 + 72, H - 34)
+    g.stroke()
+    g.fillStyle = 'rgba(28,27,25,0.72)'
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.font = '500 18px "Cormorant Garamond", Georgia, serif'
+    g.letterSpacing = '5px'
+    g.fillText('YANYOU (ALAN) CHEN', W / 2, H - 19)
+    g.letterSpacing = '0px'
+
     const sheen = g.createLinearGradient(0, 0, W, H)
     sheen.addColorStop(0, 'rgba(255,255,255,0.10)')
     sheen.addColorStop(0.45, 'rgba(255,255,255,0)')
