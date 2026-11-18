@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js'
 import { DESK, COLORS, H } from './layout'
 import { makeScreenTexture } from './textures'
 import { useInteractive } from './interaction'
@@ -9,7 +8,6 @@ import { useStore } from '../store'
 import { profile } from '../content/profile'
 import Steam from './Steam'
 
-RectAreaLightUniformsLib.init()
 
 const M = ({ color, roughness = 0.85, metalness = 0, ...rest }) => (
   <meshStandardMaterial color={color} roughness={roughness} metalness={metalness} {...rest} />
@@ -53,15 +51,10 @@ function Monitor() {
   const { z, top } = DESK
   const screen = useMemo(() => makeScreenTexture(profile.avatar), [])
   const matRef = useRef()
-  const lightRef = useRef()
   const hovered = useStore((s) => s.hovered === 'about')
   const handlers = useInteractive('about')
   const mx = -H + 0.19
   const cy = top + 0.35
-
-  useEffect(() => {
-    lightRef.current?.lookAt(5, cy, z)
-  }, [cy, z])
 
   useFrame((_, dt) => {
     if (!matRef.current) return
@@ -93,9 +86,6 @@ function Monitor() {
           <meshBasicMaterial ref={matRef} map={screen} toneMapped={false} />
         </mesh>
       </group>
-      {/* warm backlight on the wall behind the monitor */}
-      <pointLight position={[-H + 0.07, cy, z]} color="#ffa25c" intensity={0.9} distance={1.5} decay={2} />
-      <rectAreaLight ref={lightRef} position={[mx + 0.03, cy, z]} width={0.6} height={0.34} color="#f7e4cf" intensity={2.2} />
     </group>
   )
 }

@@ -197,7 +197,6 @@ function HitArea({ comp, sectionId }) {
 export default function Bookcase() {
   const hoveredShelf = useStore((s) => (s.hovered === 'writing' ? s.hoveredShelf : null))
   const focusShelf = useStore((s) => (s.focus === 'writing' ? s.section : null))
-  const lightRef = useRef()
   const strips = useRef([])
 
   const decorLow = useBooks(21, x0 + T + 0.03, x1 - T - 0.03, compartments[0].y0, compartments[0].y1 - compartments[0].y0, 0.05)
@@ -206,11 +205,6 @@ export default function Bookcase() {
   const active = hoveredShelf ?? focusShelf
   useFrame((_, dt) => {
     const idx = active ? SHELF_OF[active] ?? 2 : -1
-    if (lightRef.current) {
-      const targetY = idx >= 0 ? compartments[idx].y1 - 0.06 : lightRef.current.position.y
-      lightRef.current.position.y = THREE.MathUtils.damp(lightRef.current.position.y, targetY, 10, dt)
-      lightRef.current.intensity = THREE.MathUtils.damp(lightRef.current.intensity, idx >= 0 ? 0.9 : 0, 6, dt)
-    }
     strips.current.forEach((m, i) => {
       if (!m) return
       const on = i === idx
@@ -257,7 +251,6 @@ export default function Bookcase() {
           />
         </mesh>
       ))}
-      <pointLight ref={lightRef} position={[CX, 1.6, FRONT - 0.08]} color="#ffd2a1" intensity={0} distance={0.9} decay={2} />
 
       {/* general books */}
       <Books books={decorLow} />
