@@ -1,15 +1,16 @@
 import { BlendFunction, Effect } from 'postprocessing'
-import { Matrix4, Uniform, Vector2 } from 'three'
-import { COLOR, OIL } from './palette'
+import { Uniform, Vector2 } from 'three'
+import { COLOR } from './palette'
+import OilTrail from './OilTrail'
 
 // One composite full-screen effect: paper grain, a soft page vignette, ink
-// contours traced from the normal/depth buffers, and the oil-paint brush that
-// follows the pointer. The colour is driven by world position (walls, floor,
-// shelves, table) plus a chroma-preserving pass for the screen/game/logo
-// surfaces. Only one extra scene render is needed (normal + depth).
+// contours traced from the normal/depth buffers, and the iridescent trail the
+// pointer leaves across the sheet. Only one extra scene render is needed
+// (normal + depth); the trail itself lives in a tiny feedback buffer.
 const fragmentShader = /* glsl */ `
 uniform sampler2D uNormal;
 uniform sampler2D uDepth;
+uniform sampler2D uTrail;
 uniform vec3 uPaper;
 uniform vec3 uInk;
 uniform float uLineWidth;
@@ -19,23 +20,7 @@ uniform float uVignette;
 uniform float uBoil;
 uniform float uPixelRatio;
 
-uniform mat4 uInvProjection;
-uniform mat4 uCameraWorld;
 
-uniform vec2 uPointer;
-uniform vec2 uPointerPrev;
-uniform float uPointerAmount;
-uniform float uPointerRadius;
-
-uniform vec3 uOilWallWarm;
-uniform vec3 uOilWallCool;
-uniform vec3 uOilFloor;
-uniform vec3 uOilWood;
-uniform vec3 uOilRug;
-uniform vec3 uOilSteel;
-uniform vec3 uOilBookA;
-uniform vec3 uOilBookB;
-uniform vec3 uOilBookC;
 
 float skHash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -74,12 +59,6 @@ vec3 skNormal(vec2 uv) {
   return normalize(texture2D(uNormal, uv).xyz * 2.0 - 1.0);
 }
 
-vec3 skWorld(vec2 uv, float depth) {
-  vec4 ndc = vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
-  vec4 view = uInvProjection * ndc;
-  view /= view.w;
-  return (uCameraWorld * vec4(view.xyz, 1.0)).xyz;
-}
 
 float skSegment(vec2 p, vec2 a, vec2 b) {
   vec2 pa = p - a;
@@ -133,84 +112,6 @@ float skContour(vec2 uv, vec2 r) {
   return max(e.x, e.y);
 }
 
-// A drawn room, coloured in by hand. The masks are based on world position and
-// surface normal, so the pigment sticks to the walls, floor, shelves and table
-// as the camera moves instead of sliding around in screen space.
-vec3 skOilPaint(vec3 w, vec3 n, vec3 base, vec2 uv) {
-  float nX = abs(n.x);
-  float nY = abs(n.y);
-  float nZ = abs(n.z);
-
-  float wallL = 1.0 - smoothstep(-2.19, -2.10, w.x);
-  float wallR = 1.0 - smoothstep(-2.19, -2.10, w.z);
-  float floorM = 1.0 - smoothstep(0.018, 0.060, w.y);
-
-  vec3 walls = mix(uOilWallWarm, uOilWallCool, wallR);
-  vec3 pigment = uOilWood;
-
-  // The bookcase: walnut carcass, books picked from a small worn-cloth palette.
-  float inCase =
-    smoothstep(0.58, 0.72, w.x) *
-    smoothstep(-1.80, -1.92, w.z) *
-    smoothstep(0.40, 0.55, w.y) *
-    (1.0 - smoothstep(2.28, 2.40, w.y));
-  float shelf = floor((w.y - 0.45) * 7.0);
-  float spine = floor((w.x - 0.66) * 26.0);
-  float bookPick = skHash(vec2(spine + shelf * 37.0, shelf + 3.0));
-  vec3 book = mix(uOilBookA, uOilBookB, smoothstep(0.20, 0.55, bookPick));
-  book = mix(book, uOilBookC, smoothstep(0.58, 0.88, skHash(vec2(spine * 3.0 + shelf, 7.0))));
-  float innerCase = smoothstep(0.72, 0.80, w.x) * (1.0 - smoothstep(2.00, 2.08, w.x));
-  float isBook = inCase * innerCase * smoothstep(0.48, 0.60, abs(n.z)) * smoothstep(0.58, 0.66, w.y) * (1.0 - smoothstep(2.08, 2.18, w.y)) * smoothstep(0.10, 0.35, skHash(vec2(spine, shelf)));
-  pigment = mix(pigment, book, isBook);
-
-  // Felt inset in the game table.
-  float nearTable =
-    smoothstep(0.12, 0.32, w.x) * (1.0 - smoothstep(1.12, 1.32, w.x)) *
-    smoothstep(0.34, 0.54, w.z) * (1.0 - smoothstep(1.34, 1.54, w.z));
-  float felt = nearTable * smoothstep(0.68, 0.72, w.y) * (1.0 - smoothstep(0.75, 0.79, w.y));
-  pigment = mix(pigment, uOilRug, felt * 0.82);
-
-  // A little steel for the monitor stand, chair frames and lamp stems.
-  float steel = smoothstep(0.78, 0.92, nY) * smoothstep(0.35, 0.52, w.y);
-  pigment = mix(pigment, uOilSteel, steel * 0.20);
-
-  vec3 floorCol = mix(uOilFloor, uOilRug, floorM * (1.0 - smoothstep(0.58, 0.95, length(vec2(w.x - 0.55, w.z - 0.85)))));
-
-  // Walls and floor win over the furniture fallback; they are the largest
-  // colour areas and give the room its warm/cool light.
-  pigment = mix(pigment, walls, max(wallL, wallR));
-  pigment = mix(pigment, floorCol, floorM);
-
-  // Keep the screen portrait, the game cover and the two logo plates in their
-  // real colours; everything else is painted by the brush.
-  float mx = max(base.r, max(base.g, base.b));
-  float mn = min(base.r, min(base.g, base.b));
-  float chroma = mx - mn;
-  pigment = mix(pigment, base, smoothstep(0.32, 0.55, chroma));
-
-  // The drawing's hatch and shadow stay legible through the paint, as if the
-  // colour were glazed over the pen work.
-  float lum = dot(base, vec3(0.2126, 0.7152, 0.0722));
-  pigment *= 0.84 + 0.30 * clamp(lum, 0.0, 1.0);
-
-  // Oil texture: broad dragged strokes and a finer weave, fixed in world space.
-  float paint = skFbm(vec2(w.x * 10.0 + w.z * 5.0, w.y * 16.0));
-  float streak = skFbm(vec2(w.x * 40.0 - w.y * 9.0, w.z * 33.0));
-  pigment *= 0.86 + 0.26 * paint;
-  pigment = mix(pigment, pigment * vec3(1.10, 0.94, 0.84), smoothstep(0.55, 0.90, paint) * 0.38);
-  pigment += smoothstep(0.64, 0.88, streak) * 0.022;
-
-  // Broad screen-space drag marks on top of the world-locked colour: oil is
-  // moved around by the brush, not 3D-printed onto the wall.
-  vec2 q = uv * resolution;
-  float drag = skFbm(vec2(q.x * 0.012, q.y * 0.10) + 5.0);
-  pigment *= 0.86 + 0.28 * drag;
-  pigment = mix(pigment, pigment * vec3(1.10, 0.92, 0.82), smoothstep(0.50, 0.80, drag) * 0.34);
-  pigment += smoothstep(0.66, 0.88, drag) * 0.018;
-
-  return clamp(pigment, 0.0, 1.0);
-}
-
 void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
   vec2 px = texelSize * uPixelRatio;
 
@@ -248,62 +149,20 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   float vig = smoothstep(0.32, 0.98, length((uv - 0.5) * vec2(resolution.x / resolution.y, 1.0) * 1.25));
   base *= 1.0 - uVignette * vig;
 
-  // The painter's brush. A faintly lagging capsule turns the pointer's path
-  // into a single dragged mark; the ragged, dry edge makes it oil rather than
-  // an airbrushed spotlight.
-  if (uPointerAmount > 0.001) {
-    float aspect = resolution.x / resolution.y;
-    vec2 asp = vec2(aspect, 1.0);
-    vec2 a = uPointerPrev * asp;
-    vec2 b = uPointer * asp;
-    float dist = skSegment(uv * asp, a, b);
-    // Skip the expensive brush texture work outside the brush footprint.
-    if (dist < uPointerRadius * 1.5) {
-    float brushNoise = skFbm(uv * resolution / 46.0 + 9.0);
-    float radius = uPointerRadius * (0.86 + 0.26 * brushNoise);
-    float edge = dist / max(radius, 0.001);
-    float mask = 1.0 - smoothstep(0.82, 1.06, edge);
-
-    // Ragged, dry-brush fringe, but at a painterly scale rather than a spray of
-    // single-pixel pores.
-    float ragged = skFbm(uv * resolution / 30.0 + 12.0);
-    mask *= smoothstep(0.06, 0.34, mask * 0.76 + ragged * 0.48);
-    float dry = skFbm(uv * resolution / 7.0 + 4.0);
-    mask *= mix(1.0, 0.60 + 0.40 * dry, smoothstep(0.60, 1.0, edge));
-    mask *= 0.94 + 0.06 * skNoise(uv * resolution / 1.4);
-    mask *= uPointerAmount;
-
-    if (mask > 0.002) {
-      float depth = skDepth(uv);
-      if (depth < 0.999) {
-        vec3 w = skWorld(uv, depth);
-        vec3 n = skNormal(uv);
-        vec3 oil = skOilPaint(w, n, base, uv);
-
-        // Bristle marks along the stroke direction. The paint is dragged by
-        // the brush, so the streaks run with the pointer path rather than
-        // sitting in a fixed screen pattern.
-        vec2 brushDir = normalize(b - a + vec2(0.00001));
-        vec2 brushPerp = vec2(-brushDir.y, brushDir.x);
-        vec2 rel = uv * asp - a;
-        float along = dot(rel, brushDir);
-        float across = dot(rel, brushPerp);
-        float bristle = skNoise(vec2(across * 260.0, along * 2.2) + 3.0);
-        float bristle2 = skNoise(vec2(across * 120.0, along * 1.2) + 11.0);
-        oil *= 0.80 + 0.26 * bristle + 0.10 * bristle2;
-        oil = mix(oil, oil * vec3(1.12, 0.94, 0.82), smoothstep(0.42, 0.80, bristle) * 0.35);
-
-        float bristleEdge = skNoise(vec2(across * 300.0, along * 1.0) + 5.0);
-        mask *= mix(1.0, smoothstep(0.20, 0.80, bristleEdge), smoothstep(0.62, 1.0, edge) * 0.55);
-
-        base = mix(base, oil, clamp(mask * 0.98, 0.0, 1.0));
-
-        // a thin, darker paint ridge just inside the brush edge
-        float ridge = smoothstep(0.72, 0.96, edge) * (1.0 - smoothstep(0.98, 1.10, edge));
-        base = mix(base, base * 0.82, ridge * mask * 0.18);
-      }
-    }
-    }
+  // The iridescent trace left by the pointer. The trail buffer only stores
+  // where the brush has been; a travelling spectrum is laid over the drawing
+  // here, so the ink and hatching stay visible through the colour.
+  float trail = texture2D(uTrail, uv).r;
+  if (trail > 0.004) {
+    float lum = clamp(dot(base, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+    float phase = uv.x * 3.2 + uv.y * 2.4 + time * 0.55
+      + skNoise(uv * resolution / 160.0 + 4.0) * 0.7;
+    vec3 spectrum = 0.5 + 0.5 * cos(6.28318 * (phase + vec3(0.0, 0.33, 0.67)));
+    float spectrumLum = dot(spectrum, vec3(0.2126, 0.7152, 0.0722));
+    spectrum = clamp(mix(vec3(spectrumLum), spectrum, 1.55), 0.0, 1.0);
+    vec3 iridescent = spectrum * (0.54 + 0.56 * lum);
+    iridescent += smoothstep(0.70, 0.92, skNoise(uv * resolution / 2.2 + time * 0.6)) * 0.05;
+    base = mix(base, iridescent, clamp(trail * 0.94, 0.0, 1.0));
   }
 
   vec3 color = mix(base, uInk, clamp(line, 0.0, 1.0));
@@ -326,32 +185,40 @@ export class SketchEffect extends Effect {
         ['uVignette', new Uniform(0.1)],
         ['uBoil', new Uniform(0.0)],
         ['uPixelRatio', new Uniform(1.0)],
-        ['uInvProjection', new Uniform(new Matrix4())],
-        ['uCameraWorld', new Uniform(new Matrix4())],
+        ['uTrail', new Uniform(null)],
         ['uPointer', new Uniform(new Vector2(0.5, 0.5))],
         ['uPointerPrev', new Uniform(new Vector2(0.5, 0.5))],
-        ['uPointerAmount', new Uniform(0.0)],
-        ['uPointerRadius', new Uniform(0.185)],
-        ['uOilWallWarm', new Uniform(OIL.wallWarm.clone())],
-        ['uOilWallCool', new Uniform(OIL.wallCool.clone())],
-        ['uOilFloor', new Uniform(OIL.floor.clone())],
-        ['uOilWood', new Uniform(OIL.wood.clone())],
-        ['uOilRug', new Uniform(OIL.rug.clone())],
-        ['uOilSteel', new Uniform(OIL.steel.clone())],
-        ['uOilBookA', new Uniform(OIL.bookA.clone())],
-        ['uOilBookB', new Uniform(OIL.bookB.clone())],
-        ['uOilBookC', new Uniform(OIL.bookC.clone())],
+        ['uPointerActive', new Uniform(0.0)],
+        ['uTrailRadius', new Uniform(0.04)],
       ]),
     })
 
     this.normalPass = normalPass
+    this.trail = new OilTrail()
+    this.size = new Vector2()
   }
 
-  update(renderer) {
+  update(renderer, inputBuffer, deltaTime = 0) {
     if (!this.normalPass) return
     const uniforms = this.uniforms
     uniforms.get('uNormal').value = this.normalPass.texture
     uniforms.get('uDepth').value = this.normalPass.renderTarget.depthTexture
     uniforms.get('uPixelRatio').value = renderer.getPixelRatio()
+
+    renderer.getSize(this.size)
+    const aspect = this.size.x / Math.max(this.size.y, 1)
+    uniforms.get('uTrail').value = this.trail.update(renderer, {
+      pointer: uniforms.get('uPointer').value,
+      previous: uniforms.get('uPointerPrev').value,
+      active: uniforms.get('uPointerActive').value,
+      radius: uniforms.get('uTrailRadius').value,
+      aspect,
+      dt: deltaTime,
+    })
+  }
+
+  dispose() {
+    this.trail?.dispose()
+    super.dispose?.()
   }
 }

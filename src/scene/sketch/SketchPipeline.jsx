@@ -12,14 +12,14 @@ export default function SketchPipeline() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
 
-  // The pointer lives in normalised canvas coordinates. The smoothed point is
-  // the brush centre; the lagging trail turns motion into a short painted mark.
+  // Pointer positions are normalised canvas coordinates. The smoothed point is
+  // the brush tip; the previous frame's point gives the trail buffer a segment
+  // to draw instead of a dotted line.
   const pointer = useRef({
     target: new THREE.Vector2(0.5, 0.5),
     smooth: new THREE.Vector2(0.5, 0.5),
-    trail: new THREE.Vector2(0.5, 0.5),
-    amount: 0,
-    active: false,
+    previous: new THREE.Vector2(0.5, 0.5),
+    over: false,
     used: false,
   })
 
@@ -88,26 +88,42 @@ export default function SketchPipeline() {
   useEffect(() => {
     const el = gl.domElement
 
-    const onMove = (event) => {
+    const readEvent = (event) => {
       const rect = el.getBoundingClientRect()
-      if (!rect.width || !rect.height) return
-      const x = (event.clientX - rect.left) / rect.width
-      const y = 1 - (event.clientY - rect.top) / rect.height
-      const state = pointer.current
-      if (!state.used) {
-        state.smooth.set(x, y)
-        state.trail.set(x, y)
-        state.used = true
+      if (!rect.width || !rect.height) return null
+      return {
+        x: (event.clientX - rect.left) / rect.width,
+        y: 1 - (event.clientY - rect.top) / rect.height,
       }
-      state.target.set(x, y)
-      state.active = true
     }
 
-    const onEnter = () => {
-      pointer.current.active = true
+    const onMove = (event) => {
+      const p = readEvent(event)
+      if (!p) return
+      const state = pointer.current
+      if (!state.used) {
+        state.smooth.set(p.x, p.y)
+        state.previous.set(p.x, p.y)
+        state.used = true
+      }
+      state.target.set(p.x, p.y)
+      state.over = true
+    }
+
+    const onEnter = (event) => {
+      const p = readEvent(event)
+      if (!p) return
+      const state = pointer.current
+      // Entering the canvas should not draw a line from wherever the pointer
+      // left it last time.
+      state.smooth.set(p.x, p.y)
+      state.previous.set(p.x, p.y)
+      state.target.set(p.x, p.y)
+      state.used = true
+      state.over = true
     }
     const onLeave = () => {
-      pointer.current.active = false
+      pointer.current.over = false
     }
 
     el.addEventListener('pointermove', onMove)
@@ -126,18 +142,20 @@ export default function SketchPipeline() {
     const state = pointer.current
     const step = Math.min(dt, 0.064)
 
-    state.smooth.x = THREE.MathUtils.damp(state.smooth.x, state.target.x, 22, step)
-    state.smooth.y = THREE.MathUtils.damp(state.smooth.y, state.target.y, 22, step)
-    state.trail.x = THREE.MathUtils.damp(state.trail.x, state.smooth.x, 5, step)
-    state.trail.y = THREE.MathUtils.damp(state.trail.y, state.smooth.y, 5, step)
-    state.amount = THREE.MathUtils.damp(state.amount, state.active ? 1 : 0, 9, step)
+    state.previous.copy(state.smooth)
+    let moving = false
+    if (state.over && state.used) {
+      const dx = state.target.x - state.smooth.x
+      const dy = state.target.y - state.smooth.y
+      moving = dx * dx + dy * dy > 1e-7
+      state.smooth.x = THREE.MathUtils.damp(state.smooth.x, state.target.x, 24, step)
+      state.smooth.y = THREE.MathUtils.damp(state.smooth.y, state.target.y, 24, step)
+    }
 
     const uniforms = effect.uniforms
     uniforms.get('uPointer').value.copy(state.smooth)
-    uniforms.get('uPointerPrev').value.copy(state.trail)
-    uniforms.get('uPointerAmount').value = state.amount
-    uniforms.get('uInvProjection').value.copy(camera.projectionMatrixInverse)
-    uniforms.get('uCameraWorld').value.copy(camera.matrixWorld)
+    uniforms.get('uPointerPrev').value.copy(state.previous)
+    uniforms.get('uPointerActive').value = moving ? 1 : 0
   })
 
   useEffect(

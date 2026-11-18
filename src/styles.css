@@ -72,9 +72,6 @@ a {
 .stage.is-ready {
   opacity: 1;
 }
-.stage canvas {
-  cursor: url("/images/brush-cursor.svg") 22 22, crosshair;
-}
 
 /* ---------- masthead */
 .masthead {
