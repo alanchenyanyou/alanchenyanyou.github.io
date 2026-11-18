@@ -4,26 +4,23 @@ import * as THREE from 'three'
 import { NormalPass } from 'postprocessing'
 import { SketchEffect } from './SketchEffect'
 import { sketchShared } from './shared'
-import { COLOR } from './palette'
-import { BOOKCASE, DESK, H, PAPERS, TABLE } from '../layout'
-import { useStore } from '../../store'
 
 // Normal + depth are captured by one extra scene render. Those two buffers are
 // all the ink effect needs; the beauty pass is the only other scene render.
 export default function SketchPipeline() {
   const scene = useThree((s) => s.scene)
   const camera = useThree((s) => s.camera)
-  const size = useThree((s) => s.size)
+  const gl = useThree((s) => s.gl)
 
-  const wash = useRef({
+  // The pointer lives in normalised canvas coordinates. The smoothed point is
+  // the brush centre; the lagging trail turns motion into a short painted mark.
+  const pointer = useRef({
+    target: new THREE.Vector2(0.5, 0.5),
+    smooth: new THREE.Vector2(0.5, 0.5),
+    trail: new THREE.Vector2(0.5, 0.5),
     amount: 0,
-    center: new THREE.Vector2(0.5, 0.5),
-    radius: 0.12,
-    color: new THREE.Color(COLOR.ochre),
-  })
-  const work = useRef({
-    p: new THREE.Vector3(),
-    targetColor: new THREE.Color(),
+    active: false,
+    used: false,
   })
 
   const { normalPass, effect, target } = useMemo(() => {
@@ -86,55 +83,61 @@ export default function SketchPipeline() {
     return { normalPass: pass, effect: new SketchEffect({ normalPass: pass }), target: renderTarget }
   }, [scene, camera])
 
+  // Track only the canvas itself: when the pointer is over a panel or the
+  // masthead, the room underneath stays black and white.
+  useEffect(() => {
+    const el = gl.domElement
+
+    const onMove = (event) => {
+      const rect = el.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      const x = (event.clientX - rect.left) / rect.width
+      const y = 1 - (event.clientY - rect.top) / rect.height
+      const state = pointer.current
+      if (!state.used) {
+        state.smooth.set(x, y)
+        state.trail.set(x, y)
+        state.used = true
+      }
+      state.target.set(x, y)
+      state.active = true
+    }
+
+    const onEnter = () => {
+      pointer.current.active = true
+    }
+    const onLeave = () => {
+      pointer.current.active = false
+    }
+
+    el.addEventListener('pointermove', onMove)
+    el.addEventListener('pointerenter', onEnter)
+    el.addEventListener('pointerleave', onLeave)
+    return () => {
+      el.removeEventListener('pointermove', onMove)
+      el.removeEventListener('pointerenter', onEnter)
+      el.removeEventListener('pointerleave', onLeave)
+    }
+  }, [gl])
+
   useFrame(({ camera }, dt) => {
     sketchShared.uCameraZoom.value = camera.zoom
 
-    const store = useStore.getState()
-    const hovered = store.focus || store.reading ? null : store.hovered
-    let target = null
-    let worldRadius = 0.12
-    let color = COLOR.ochre
-
-    if (hovered === 'cv') {
-      target = [PAPERS.cx, PAPERS.y, -H + 0.02]
-      worldRadius = 0.55
-      color = COLOR.indigo
-    } else if (hovered === 'writing') {
-      const shelfY = { samples: 0.74, 'op-eds': 1.15, journal: 1.56 }
-      target = [(BOOKCASE.x0 + BOOKCASE.x1) / 2, shelfY[store.hoveredShelf] ?? 1.15, -H + 0.18]
-      worldRadius = 0.46
-      color = COLOR.ochre
-    } else if (hovered === 'about') {
-      target = [-H + 0.19, DESK.top + 0.35, DESK.z]
-      worldRadius = 0.42
-      color = COLOR.ochre
-    } else if (hovered === 'games') {
-      target = [TABLE.x, TABLE.top + 0.05, TABLE.z]
-      worldRadius = 0.6
-      color = COLOR.indigo
-    }
-
+    const state = pointer.current
     const step = Math.min(dt, 0.064)
-    if (target) {
-      const p = work.current.p.set(target[0], target[1], target[2]).project(camera)
-      const cx = (p.x + 1) / 2
-      const cy = (p.y + 1) / 2
-      const rUv = Math.max((worldRadius * camera.zoom) / Math.max(size.height, 1), 0.035)
-      wash.current.center.x = THREE.MathUtils.damp(wash.current.center.x, cx, 14, step)
-      wash.current.center.y = THREE.MathUtils.damp(wash.current.center.y, cy, 14, step)
-      wash.current.radius = THREE.MathUtils.damp(wash.current.radius, rUv, 9, step)
-      work.current.targetColor.copy(color)
-      wash.current.color.lerp(work.current.targetColor, 1 - Math.exp(-12 * step))
-      wash.current.amount = THREE.MathUtils.damp(wash.current.amount, 1, 7, step)
-    } else {
-      wash.current.amount = THREE.MathUtils.damp(wash.current.amount, 0, 9, step)
-    }
+
+    state.smooth.x = THREE.MathUtils.damp(state.smooth.x, state.target.x, 22, step)
+    state.smooth.y = THREE.MathUtils.damp(state.smooth.y, state.target.y, 22, step)
+    state.trail.x = THREE.MathUtils.damp(state.trail.x, state.smooth.x, 5, step)
+    state.trail.y = THREE.MathUtils.damp(state.trail.y, state.smooth.y, 5, step)
+    state.amount = THREE.MathUtils.damp(state.amount, state.active ? 1 : 0, 9, step)
 
     const uniforms = effect.uniforms
-    uniforms.get('uWashAmount').value = wash.current.amount
-    uniforms.get('uWashCenter').value.copy(wash.current.center)
-    uniforms.get('uWashRadius').value = wash.current.radius
-    uniforms.get('uWashColor').value.copy(wash.current.color)
+    uniforms.get('uPointer').value.copy(state.smooth)
+    uniforms.get('uPointerPrev').value.copy(state.trail)
+    uniforms.get('uPointerAmount').value = state.amount
+    uniforms.get('uInvProjection').value.copy(camera.projectionMatrixInverse)
+    uniforms.get('uCameraWorld').value.copy(camera.matrixWorld)
   })
 
   useEffect(

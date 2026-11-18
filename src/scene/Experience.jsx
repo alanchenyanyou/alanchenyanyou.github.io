@@ -1,6 +1,5 @@
 import { Suspense, useEffect } from 'react'
-import { useThree } from '@react-three/fiber'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { EffectComposer } from '@react-three/postprocessing'
 import * as THREE from 'three'
 import Room from './Room'
