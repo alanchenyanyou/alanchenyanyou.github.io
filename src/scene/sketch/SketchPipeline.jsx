@@ -4,6 +4,8 @@ import * as THREE from 'three'
 import { NormalPass } from 'postprocessing'
 import { SketchEffect } from './SketchEffect'
 import { sketchShared } from './shared'
+import ColorReveal from './ColorReveal'
+import { useStore } from '../../store'
 
 // Normal + depth are captured by one extra scene render. Those two buffers are
 // all the ink effect needs; the beauty pass is the only other scene render.
@@ -12,13 +14,12 @@ export default function SketchPipeline() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
 
-  // Pointer positions are normalised canvas coordinates. The smoothed point is
-  // the brush tip; the previous frame's point gives the trail buffer a segment
-  // to draw instead of a dotted line.
+  // Pointer positions are normalised canvas coordinates. There is no trail:
+  // the colour lens is simply centred on the smoothed pointer.
   const pointer = useRef({
     target: new THREE.Vector2(0.5, 0.5),
     smooth: new THREE.Vector2(0.5, 0.5),
-    previous: new THREE.Vector2(0.5, 0.5),
+    amount: 0,
     over: false,
     used: false,
   })
@@ -103,7 +104,6 @@ export default function SketchPipeline() {
       const state = pointer.current
       if (!state.used) {
         state.smooth.set(p.x, p.y)
-        state.previous.set(p.x, p.y)
         state.used = true
       }
       state.target.set(p.x, p.y)
@@ -114,10 +114,7 @@ export default function SketchPipeline() {
       const p = readEvent(event)
       if (!p) return
       const state = pointer.current
-      // Entering the canvas should not draw a line from wherever the pointer
-      // left it last time.
       state.smooth.set(p.x, p.y)
-      state.previous.set(p.x, p.y)
       state.target.set(p.x, p.y)
       state.used = true
       state.over = true
@@ -142,21 +139,26 @@ export default function SketchPipeline() {
     const state = pointer.current
     const step = Math.min(dt, 0.064)
 
-    state.previous.copy(state.smooth)
-    let moving = false
-    if (state.over && state.used) {
-      const dx = state.target.x - state.smooth.x
-      const dy = state.target.y - state.smooth.y
-      moving = dx * dx + dy * dy > 1e-7
+    if (state.used) {
       state.smooth.x = THREE.MathUtils.damp(state.smooth.x, state.target.x, 24, step)
       state.smooth.y = THREE.MathUtils.damp(state.smooth.y, state.target.y, 24, step)
     }
+    const targetAmount = state.over && effect.colorReveal?.ready ? 1 : 0
+    state.amount = THREE.MathUtils.damp(state.amount, targetAmount, 10, step)
 
     const uniforms = effect.uniforms
     uniforms.get('uPointer').value.copy(state.smooth)
-    uniforms.get('uPointerPrev').value.copy(state.previous)
-    uniforms.get('uPointerActive').value = moving ? 1 : 0
+    uniforms.get('uRevealAmount').value = state.amount
+    effect.camera = camera
   })
+
+  const ready = useStore((s) => s.ready)
+  useEffect(() => {
+    if (!ready || !effect || effect.colorReveal) return
+    const reveal = new ColorReveal()
+    reveal.build(scene)
+    effect.colorReveal = reveal
+  }, [ready, scene, effect])
 
   useEffect(
     () => () => {

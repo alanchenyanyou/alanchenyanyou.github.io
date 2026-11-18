@@ -1,16 +1,19 @@
 import { BlendFunction, Effect } from 'postprocessing'
 import { Uniform, Vector2 } from 'three'
 import { COLOR } from './palette'
-import OilTrail from './OilTrail'
 
 // One composite full-screen effect: paper grain, a soft page vignette, ink
-// contours traced from the normal/depth buffers, and the iridescent trail the
-// pointer leaves across the sheet. Only one extra scene render is needed
-// (normal + depth); the trail itself lives in a tiny feedback buffer.
+// contours traced from the normal/depth buffers, and a small colour lens under
+// the pointer that reveals the room's original pigments and textures. One
+// extra scene render is used for normal/depth, plus a cheap colour pass only
+// while the pointer is over the sheet.
 const fragmentShader = /* glsl */ `
 uniform sampler2D uNormal;
 uniform sampler2D uDepth;
-uniform sampler2D uTrail;
+uniform sampler2D uColorRoom;
+uniform vec2 uPointer;
+uniform float uRevealRadius;
+uniform float uRevealAmount;
 uniform vec3 uPaper;
 uniform vec3 uInk;
 uniform float uLineWidth;
@@ -149,20 +152,20 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
   float vig = smoothstep(0.32, 0.98, length((uv - 0.5) * vec2(resolution.x / resolution.y, 1.0) * 1.25));
   base *= 1.0 - uVignette * vig;
 
-  // The iridescent trace left by the pointer. The trail buffer only stores
-  // where the brush has been; a travelling spectrum is laid over the drawing
-  // here, so the ink and hatching stay visible through the colour.
-  float trail = texture2D(uTrail, uv).r;
-  if (trail > 0.004) {
-    float lum = clamp(dot(base, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
-    float phase = uv.x * 3.2 + uv.y * 2.4 + time * 0.55
-      + skNoise(uv * resolution / 160.0 + 4.0) * 0.7;
-    vec3 spectrum = 0.5 + 0.5 * cos(6.28318 * (phase + vec3(0.0, 0.33, 0.67)));
-    float spectrumLum = dot(spectrum, vec3(0.2126, 0.7152, 0.0722));
-    spectrum = clamp(mix(vec3(spectrumLum), spectrum, 1.55), 0.0, 1.0);
-    vec3 iridescent = spectrum * (0.54 + 0.56 * lum);
-    iridescent += smoothstep(0.70, 0.92, skNoise(uv * resolution / 2.2 + time * 0.6)) * 0.05;
-    base = mix(base, iridescent, clamp(trail * 0.94, 0.0, 1.0));
+  // Where the pointer is, the monochrome drawing gives way to the original
+  // coloured room. The lens is deliberately small and fixed to the cursor; it
+  // leaves no trail, so leaving the area restores the ink drawing.
+  if (uRevealAmount > 0.002) {
+    vec2 p = (uv - uPointer) * vec2(resolution.x / resolution.y, 1.0);
+    float d = length(p);
+    float shape = skFbm(uv * resolution / 70.0 + 21.0);
+    float radius = uRevealRadius * (0.84 + 0.26 * shape);
+    float edge = d / max(radius, 0.001);
+    float mask = 1.0 - smoothstep(0.82, 1.04, edge);
+    mask *= smoothstep(0.02, 0.30, mask * 0.80 + skFbm(uv * resolution / 24.0 + 4.0) * 0.40);
+    mask *= uRevealAmount;
+    vec3 colorRoom = texture2D(uColorRoom, uv).rgb;
+    base = mix(base, colorRoom, clamp(mask * 0.98, 0.0, 1.0));
   }
 
   vec3 color = mix(base, uInk, clamp(line, 0.0, 1.0));
@@ -185,40 +188,37 @@ export class SketchEffect extends Effect {
         ['uVignette', new Uniform(0.1)],
         ['uBoil', new Uniform(0.0)],
         ['uPixelRatio', new Uniform(1.0)],
-        ['uTrail', new Uniform(null)],
+        ['uColorRoom', new Uniform(null)],
         ['uPointer', new Uniform(new Vector2(0.5, 0.5))],
-        ['uPointerPrev', new Uniform(new Vector2(0.5, 0.5))],
-        ['uPointerActive', new Uniform(0.0)],
-        ['uTrailRadius', new Uniform(0.04)],
+        ['uRevealRadius', new Uniform(0.14)],
+        ['uRevealAmount', new Uniform(0.0)],
       ]),
     })
 
     this.normalPass = normalPass
-    this.trail = new OilTrail()
-    this.size = new Vector2()
+    this.colorReveal = null
+    this.camera = null
   }
 
-  update(renderer, inputBuffer, deltaTime = 0) {
+  update(renderer) {
     if (!this.normalPass) return
     const uniforms = this.uniforms
     uniforms.get('uNormal').value = this.normalPass.texture
     uniforms.get('uDepth').value = this.normalPass.renderTarget.depthTexture
     uniforms.get('uPixelRatio').value = renderer.getPixelRatio()
 
-    renderer.getSize(this.size)
-    const aspect = this.size.x / Math.max(this.size.y, 1)
-    uniforms.get('uTrail').value = this.trail.update(renderer, {
-      pointer: uniforms.get('uPointer').value,
-      previous: uniforms.get('uPointerPrev').value,
-      active: uniforms.get('uPointerActive').value,
-      radius: uniforms.get('uTrailRadius').value,
-      aspect,
-      dt: deltaTime,
-    })
+    if (this.colorReveal && this.camera) {
+      const amount = uniforms.get('uRevealAmount').value
+      if (amount > 0.001) {
+        const texture = this.colorReveal.update(renderer, this.camera, amount)
+        if (texture) uniforms.get('uColorRoom').value = texture
+      }
+    }
   }
 
   dispose() {
-    this.trail?.dispose()
+    this.colorReveal?.dispose()
+    this.colorReveal = null
     super.dispose?.()
   }
 }

@@ -97,7 +97,7 @@ function FaceOut({ item, kind, x, y0, w = 0.24, h = 0.32 }) {
   const zBase = FRONT - 0.035
   return (
     <group position={[x, y0, zBase]} rotation={[-lean, 0, 0]}>
-      <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+      <mesh name="faceout" userData={{ coverItem: item, coverKind: kind }} position={[0, h / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[w, h, 0.008]} />
         <SketchMaterial attach="material-0" color="#e7dfd1" roughness={0.9} />
         <SketchMaterial attach="material-1" color="#e7dfd1" roughness={0.9} />

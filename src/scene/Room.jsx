@@ -27,7 +27,7 @@ export default function Room() {
         cast={false}
       />
       {/* oak floor, inset a few millimetres from the front edges */}
-      <mesh position={[-0.015, 0.006, -0.015]} receiveShadow>
+      <mesh name="floor" position={[-0.015, 0.006, -0.015]} receiveShadow>
         <boxGeometry args={[H * 2 - 0.03, 0.012, H * 2 - 0.03]} />
         <SketchMaterial map={wood} roughness={0.9} metalness={0} />
       </mesh>

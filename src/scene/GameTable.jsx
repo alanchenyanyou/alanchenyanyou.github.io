@@ -93,7 +93,7 @@ export default function GameTable() {
 
   return (
     <group>
-      <mesh position={[x - 0.1, 0.016, z - 0.05]} receiveShadow>
+      <mesh name="rug" position={[x - 0.1, 0.016, z - 0.05]} receiveShadow>
         <boxGeometry args={[2.0, 0.008, 1.6]} />
         <SketchMaterial map={rug} roughness={1} />
       </mesh>
