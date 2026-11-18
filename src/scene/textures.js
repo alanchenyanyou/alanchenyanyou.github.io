@@ -630,3 +630,27 @@ export function makeShelfHeaderTexture() {
   g.fillText('JOURNAL  ·  OP-EDS  ·  WRITING SAMPLES', W / 2, 146)
   return finish(c, { aniso: 16 })
 }
+
+// ---------- official university lockups, printed large onto a white plate
+export function makeLogoPlateTexture(src) {
+  const W = 1024
+  const H = 640
+  const [c, g] = canvas(W, H)
+  g.fillStyle = '#ffffff'
+  g.fillRect(0, 0, W, H)
+  const tex = finish(c, { aniso: 16 })
+  const img = new Image()
+  img.onload = () => {
+    const pad = 40
+    const s = Math.min((W - pad * 2) / img.width, (H - pad * 2) / img.height)
+    const dw = img.width * s
+    const dh = img.height * s
+    g.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh)
+    g.strokeStyle = 'rgba(28,27,25,0.35)'
+    g.lineWidth = 3
+    g.strokeRect(24, 24, W - 48, H - 48)
+    tex.needsUpdate = true
+  }
+  img.src = src
+  return tex
+}
