@@ -1,8 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useStore } from '../store'
-import { findItem } from '../content/writings'
 import { profile } from '../content/profile'
-import { usePresence, CloseButton } from './Panel'
 
 const cache = new Map()
 
@@ -39,7 +36,6 @@ function autolink(root) {
   }
 }
 
-// Typographer's quotes for text typed with straight ones. Links are left alone.
 function smartQuotes(root) {
   const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT)
   const nodes = []
@@ -61,9 +57,7 @@ function smartQuotes(root) {
   }
 }
 
-// Word file -> clean article HTML + notes. Everything before (and including) the title paragraph is dropped,
-// because the reader prints its own header.
-async function convert(item) {
+async function convertDocx(item) {
   if (cache.has(item.id)) return cache.get(item.id)
   const mod = await import('mammoth/mammoth.browser.js')
   const mammoth = mod.default ?? mod
@@ -75,10 +69,11 @@ async function convert(item) {
   const doc = new DOMParser().parseFromString(`<div id="root">${value}</div>`, 'text/html')
   const root = doc.getElementById('root')
 
-  // notes list. Word's internal note ids don't match the printed numbers, so number them by order.
   let notesHtml = ''
   const num = new Map()
-  const notesList = [...root.querySelectorAll('ol')].find((ol) => ol.querySelector('li[id^="footnote-"], li[id^="endnote-"]'))
+  const notesList = [...root.querySelectorAll('ol')].find((ol) =>
+    ol.querySelector('li[id^="footnote-"], li[id^="endnote-"]')
+  )
   if (notesList) {
     notesList.querySelectorAll('a[href^="#footnote-ref-"], a[href^="#endnote-ref-"]').forEach((a) => a.remove())
     notesList.querySelectorAll('li').forEach((li, i) => {
@@ -97,7 +92,6 @@ async function convert(item) {
     notesList.remove()
   }
 
-  // drop the cover block
   const kids = [...root.children]
   const key = norm(item.title).slice(0, 36)
   const idx = kids.findIndex((el) => norm(el.textContent).startsWith(key))
@@ -109,7 +103,6 @@ async function convert(item) {
     kids.slice(0, idx + 1).forEach((el) => el.remove())
   }
 
-  // footnote markers
   root.querySelectorAll('a[href^="#footnote-"], a[href^="#endnote-"]').forEach((a) => {
     const raw = a.getAttribute('href').replace(/^#\D+/, '')
     const n = num.get(raw) ?? raw
@@ -120,9 +113,8 @@ async function convert(item) {
     ref.dataset.note = n
     ref.textContent = n
     const sup = a.closest('sup')
-    if (sup) {
-      sup.replaceChildren(ref)
-    } else a.replaceWith(ref)
+    if (sup) sup.replaceChildren(ref)
+    else a.replaceWith(ref)
   })
   root.querySelectorAll('p').forEach((p) => {
     if (!p.textContent.trim()) p.remove()
@@ -141,23 +133,46 @@ async function convert(item) {
   return out
 }
 
-function Essay({ item, visible, onBack, onClose }) {
+export default function Reader({ item, onClose }) {
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
   const [progress, setProgress] = useState(0)
   const [pop, setPop] = useState(null)
-  const scroller = useRef()
-  const notesRef = useRef()
+  const dialogRef = useRef(null)
+  const scroller = useRef(null)
+  const notesRef = useRef(null)
 
   useEffect(() => {
+    if (!item) return
     let alive = true
-    convert(item)
+    setData(null)
+    setFailed(false)
+    setProgress(0)
+    setPop(null)
+    convertDocx(item)
       .then((d) => alive && setData(d))
       .catch(() => alive && setFailed(true))
     return () => {
       alive = false
     }
   }, [item])
+
+  useEffect(() => {
+    if (!item) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    dialogRef.current?.focus({ preventScroll: true })
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [item, onClose])
+
+  if (!item) return null
 
   const onScroll = () => {
     const el = scroller.current
@@ -167,26 +182,31 @@ function Essay({ item, visible, onBack, onClose }) {
     setPop(null)
   }
 
-  const noteHtml = (n) => notesRef.current?.querySelector(`#fn-${n}`)?.innerHTML.replace(/<a[^>]*class="fn-back"[^>]*>.*?<\/a>/, '')
+  const noteHtml = (n) =>
+    notesRef.current
+      ?.querySelector(`#fn-${n}`)
+      ?.innerHTML.replace(/<a[^>]*class="fn-back"[^>]*>.*?<\/a>/, '')
 
-  // footnotes: hover shows the note beside the marker, click jumps to it
   const onOver = (e) => {
     const a = e.target.closest?.('.fn-ref')
     if (!a || window.matchMedia('(hover: none)').matches) return
     const r = a.getBoundingClientRect()
     setPop({ n: a.dataset.note, x: r.left + r.width / 2, y: r.bottom })
   }
+
   const onOut = (e) => {
     if (e.target.closest?.('.fn-ref')) setPop(null)
   }
+
   const onClick = (e) => {
     const a = e.target.closest?.('a[href^="#fn"]')
     if (!a) return
     e.preventDefault()
     const id = a.getAttribute('href').slice(1)
-    const target = scroller.current.querySelector(`#${id}`)
+    const target = scroller.current?.querySelector(`#${id}`)
     if (target) {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      const scrollTarget = target.closest('li, p, h1') || target
+      scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })
       target.classList.remove('is-flash')
       void target.offsetWidth
       target.classList.add('is-flash')
@@ -197,28 +217,44 @@ function Essay({ item, visible, onBack, onClose }) {
   const minutes = Math.max(1, Math.round(words / 230))
 
   return (
-    <div className={`reader ${visible ? 'is-open' : ''}`} role="dialog" aria-label={item.title}>
+    <div
+      ref={dialogRef}
+      tabIndex={-1}
+      className="reader"
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.title}
+    >
       <header className="reader-bar">
-        <button className="text-btn" onClick={onBack}>
-          <span aria-hidden="true">←</span> Writing
+        <button className="reader-back" onClick={onClose}>
+          <span aria-hidden="true">←</span> Back to site
         </button>
-        <span className={`reader-bar-title ${progress > 0.04 ? 'is-shown' : ''}`}>{item.title}</span>
+        <span className={`reader-bar-title ${progress > 0.05 ? 'is-shown' : ''}`}>{item.title}</span>
         <div className="reader-bar-actions">
           {item.docx && (
-            <a className="text-btn" href={item.docx} download>
+            <a className="reader-download" href={item.docx} download>
               Download .docx
             </a>
           )}
-          <CloseButton onClick={onClose} />
+          <button className="close-btn" onClick={onClose} aria-label="Close reader" title="Close (Esc)">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
         <span className="reader-progress" style={{ transform: `scaleX(${progress})` }} />
       </header>
 
-      <div className="reader-scroll" ref={scroller} onScroll={onScroll} onMouseOver={onOver} onMouseOut={onOut} onClick={onClick}>
+      <div
+        className="reader-scroll"
+        ref={scroller}
+        onScroll={onScroll}
+        onMouseOver={onOver}
+        onMouseOut={onOut}
+        onClick={onClick}
+      >
         <article className="essay">
-          <p className="eyebrow">
-            Writing Sample · {item.date}
-          </p>
+          <p className="eyebrow">Writing Sample · {item.date}</p>
           <h1 className="essay-title">
             {item.title}
             {data?.titleRefs.map((n) => (
@@ -232,12 +268,20 @@ function Essay({ item, visible, onBack, onClose }) {
           <p className="essay-byline">{profile.name}</p>
           {words > 0 && (
             <p className="essay-meta">
-              {words.toLocaleString('en-GB')} words · about {minutes} minutes
+              {words.toLocaleString('en-GB')} words · about {minutes} min read
             </p>
           )}
           <hr className="essay-rule" />
-          {failed && <p className="quiet">This essay could not be loaded. <a href={item.docx}>Download the Word file</a>.</p>}
-          {!data && !failed && <p className="essay-loading">Setting the type…</p>}
+          {failed && (
+            <p className="muted-note">
+              This essay could not be loaded in-browser.{' '}
+              <a href={item.docx} download>
+                Download the Word file
+              </a>
+              .
+            </p>
+          )}
+          {!data && !failed && <p className="essay-loading">Loading essay…</p>}
           {data && <div className="essay-body" dangerouslySetInnerHTML={{ __html: data.body }} />}
           {data?.notes && (
             <section className="essay-notes">
@@ -246,31 +290,25 @@ function Essay({ item, visible, onBack, onClose }) {
             </section>
           )}
           <footer className="essay-end">
-            <button className="arrow-link" onClick={onBack}>
-              <span aria-hidden="true">←</span> Back to the shelf
+            <button className="arrow-link" onClick={onClose}>
+              <span aria-hidden="true">←</span> Return to Writing
             </button>
           </footer>
         </article>
       </div>
 
       {pop && (
-        <div className="fn-pop" style={{ left: Math.min(Math.max(pop.x, 180), window.innerWidth - 180), top: pop.y + 10 }}>
+        <div
+          className="fn-pop"
+          style={{
+            left: Math.min(Math.max(pop.x, 180), window.innerWidth - 180),
+            top: Math.min(pop.y + 10, window.innerHeight - 140),
+          }}
+        >
           <span className="fn-pop-num">{pop.n}</span>
           <span dangerouslySetInnerHTML={{ __html: noteHtml(pop.n) || '' }} />
         </div>
       )}
     </div>
   )
-}
-
-export default function Reader() {
-  const reading = useStore((s) => s.reading)
-  const closeReader = useStore((s) => s.closeReader)
-  const close = useStore((s) => s.close)
-  const item = reading ? findItem(reading) : null
-  const last = useRef(item)
-  if (item) last.current = item
-  const [mounted, visible] = usePresence(!!item, 600)
-  if (!mounted || !last.current) return null
-  return <Essay item={last.current} visible={visible} onBack={closeReader} onClose={close} />
 }
