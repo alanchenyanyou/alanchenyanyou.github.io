@@ -97,18 +97,16 @@ export const education = [
 
 export const skills = [
   {
-    label: 'Research',
-    value:
-      'Primary-source identification, screening, and verification across Chinese and English materials; comparative case analysis; subnational political-economy and geopolitical analysis.',
+    label: 'Quantitative',
+    value: 'R, Stata, Difference-in-Differences (DiD), Excel',
   },
   {
-    label: 'Quantitative',
-    value:
-      'R (data cleaning, recoding, statistical modelling, and data visualisation); Difference-in-Differences (DiD) with continuous treatments; Microsoft Excel.',
+    label: 'Research',
+    value: 'Chinese & English primary-source research, comparative case analysis, subnational political economy',
   },
   {
     label: 'Languages',
-    value: 'Mandarin Chinese (native); English (full professional proficiency).',
+    value: 'Mandarin Chinese (native), English (full professional proficiency)',
   },
 ]
 
