@@ -116,14 +116,23 @@ async function convertDocx(item) {
     if (sup) sup.replaceChildren(ref)
     else a.replaceWith(ref)
   })
+
+  // Strip empty Word bookmark anchors left behind by mammoth
+  root.querySelectorAll('a').forEach((a) => {
+    if (!a.textContent.trim() && !a.getAttribute('href')) a.remove()
+  })
   root.querySelectorAll('p').forEach((p) => {
     if (!p.textContent.trim()) p.remove()
   })
+
   autolink(root)
   smartQuotes(root)
   if (notesList) {
     const holder = doc.createElement('ol')
     holder.innerHTML = notesHtml
+    holder.querySelectorAll('a').forEach((a) => {
+      if (!a.textContent.trim() && !a.getAttribute('href')) a.remove()
+    })
     smartQuotes(holder)
     notesHtml = holder.innerHTML
   }
@@ -202,14 +211,16 @@ export default function Reader({ item, onClose }) {
     const a = e.target.closest?.('a[href^="#fn"]')
     if (!a) return
     e.preventDefault()
+    const el = scroller.current
     const id = a.getAttribute('href').slice(1)
-    const target = scroller.current?.querySelector(`#${id}`)
-    if (target) {
-      const scrollTarget = target.closest('li, p, h1') || target
-      scrollTarget.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      target.classList.remove('is-flash')
-      void target.offsetWidth
-      target.classList.add('is-flash')
+    const target = el?.querySelector(`#${id}`)
+    if (el && target) {
+      const box = target.closest('li, p, h1') || target
+      const top = box.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - el.clientHeight * 0.3
+      el.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+      box.classList.remove('is-flash')
+      void box.offsetWidth
+      box.classList.add('is-flash')
     }
   }
 
@@ -227,18 +238,18 @@ export default function Reader({ item, onClose }) {
     >
       <header className="reader-bar">
         <button className="reader-back" onClick={onClose}>
-          <span aria-hidden="true">←</span> Back to site
+          <span aria-hidden="true">←</span> Back
         </button>
         <span className={`reader-bar-title ${progress > 0.05 ? 'is-shown' : ''}`}>{item.title}</span>
         <div className="reader-bar-actions">
           {item.docx && (
             <a className="reader-download" href={item.docx} download>
-              Download .docx
+              .docx
             </a>
           )}
           <button className="close-btn" onClick={onClose} aria-label="Close reader" title="Close (Esc)">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" />
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
             </svg>
           </button>
         </div>
@@ -254,7 +265,9 @@ export default function Reader({ item, onClose }) {
         onClick={onClick}
       >
         <article className="essay">
-          <p className="eyebrow">Writing Sample · {item.date}</p>
+          <p className="essay-kicker">
+            {item.outlet} · {item.date}
+          </p>
           <h1 className="essay-title">
             {item.title}
             {data?.titleRefs.map((n) => (
@@ -274,14 +287,14 @@ export default function Reader({ item, onClose }) {
           <hr className="essay-rule" />
           {failed && (
             <p className="muted-note">
-              This essay could not be loaded in-browser.{' '}
+              This document could not be loaded in-browser.{' '}
               <a href={item.docx} download>
                 Download the Word file
               </a>
               .
             </p>
           )}
-          {!data && !failed && <p className="essay-loading">Loading essay…</p>}
+          {!data && !failed && <p className="essay-loading">Loading…</p>}
           {data && <div className="essay-body" dangerouslySetInnerHTML={{ __html: data.body }} />}
           {data?.notes && (
             <section className="essay-notes">
@@ -290,8 +303,8 @@ export default function Reader({ item, onClose }) {
             </section>
           )}
           <footer className="essay-end">
-            <button className="arrow-link" onClick={onClose}>
-              <span aria-hidden="true">←</span> Return to Writing
+            <button className="inline-action" onClick={onClose}>
+              ← Return to site
             </button>
           </footer>
         </article>

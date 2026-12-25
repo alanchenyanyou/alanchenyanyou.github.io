@@ -1,11 +1,11 @@
-// 个人基础信息、简介、研究、经历与课余兴趣均在此处维护。
-// 替换头像：覆盖 public/avatar.jpg；替换简历：覆盖 public/cv/Yanyou_Alan_Chen_CV.pdf。
+// 个人基础信息、简介、经历、研究、教育与课余兴趣均在此处维护。
+// 替换头像：覆盖 public/avatar.jpg；替换简历（务必无手机号）：覆盖 public/cv/Yanyou_Alan_Chen_CV.pdf。
 
 export const profile = {
   name: 'Yanyou (Alan) Chen',
   role: 'Master in International Affairs Student',
   affiliation: 'Lee Kuan Yew School of Public Policy, National University of Singapore',
-  shortAffiliation: 'LKYSPP · NUS',
+  shortAffiliation: 'LKYSPP, NUS',
   location: 'Singapore',
   email: 'alanchenyanyou@u.nus.edu',
   linkedin: 'https://www.linkedin.com/in/alanchenyanyou',
@@ -15,96 +15,96 @@ export const profile = {
   cvFileName: 'Yanyou_Alan_Chen_CV.pdf',
   updated: 'December 2026',
   bio: [
-    'I am a first-year Master in International Affairs student at the Lee Kuan Yew School of Public Policy, National University of Singapore, after completing a First-Class Honours degree in International Relations from the University of London under the academic direction of the LSE.',
-    'My research focuses on Chinese political economy and technological diffusion in international politics. For my master’s thesis, I examine when and why new governments in borrowing countries delay or cancel Chinese overseas loans. I am also interested in how China moves from technological imitation to indigenous innovation. My policy commentary has appeared in *The Diplomat*, *Asia Times*, and *Global-is-Asian*.',
+    'I am a first-year Master in International Affairs student at the Lee Kuan Yew School of Public Policy, National University of Singapore, after finishing a First-Class Honours degree in International Relations from the University of London under LSE academic direction. From January 2027, I will join the Governance and Sustainable Development Department at the Asia-Europe Foundation (ASEF) as an intern.',
+    'My work focuses on Chinese political economy, industrial policy, and technological diffusion in international politics. I write policy analysis on China’s fiscal incentives, overseas lending, and data-centre governance in Southeast Asia, with commentary published in *The Diplomat*, *Asia Times*, and *Global-is-Asian*.',
   ],
 }
 
-export const education = [
+export const experience = [
   {
-    institution: 'National University of Singapore — Lee Kuan Yew School of Public Policy',
-    degree: 'Master in International Affairs',
-    period: 'Aug 2026 – Jun 2028',
-    location: 'Singapore',
-    details: 'GPA 5.00/5.00 · Dean’s List (AY2026/27, Semester 1)',
+    period: 'Jan – May 2027',
+    role: 'Incoming Intern, Governance and Sustainable Development (GSD)',
+    org: 'Asia-Europe Foundation (ASEF), Singapore',
+    summary:
+      'I will join the Governance and Sustainable Development Department at ASEF, the sole permanent intergovernmental institution of the Asia-Europe Meeting (ASEM).',
   },
   {
-    institution: 'University of London (LSE academic direction)',
-    degree: 'BSc (Honours) in International Relations · First-Class Honours',
-    period: 'Sep 2022 – Jul 2025',
-    location: 'Singapore',
-    details: 'World Topper (IR3120 International Political Economy & DV3162 Complex Emergencies) · LSE Academic Achievement Award 2025',
+    period: 'Jul 2026 – Present',
+    role: 'Co-Investigator, Global Compute Infrastructure Competition and Governance Mechanisms',
+    org: 'Renmin University of China — Qiusuo Cross-National Joint Student Research Programme',
+    summary:
+      'Supervised by Prof. Song Wei (RUC School of International Studies) and Prof. Luo Yingjie (University of International Relations). I work on compute networks, data centres, energy supply, and critical minerals as strategic resources, help develop a layered governance proposal, and contribute to a policy-event database on compute geopolitics.',
+  },
+  {
+    period: 'Mar 2026 – Present',
+    role: 'Researcher, Editorial Committee',
+    org: 'Institute of International Organizations and Global Governance (IOG), Remote',
+    summary:
+      'I lead Asia-Pacific regional research, source screening, and comparative analysis across intergovernmental and non-governmental mechanisms for the first edition of A Handbook on Youth Participation in International Organizations (incubated by Renmin University of China).',
+  },
+  {
+    period: 'Mar 2026 – Present',
+    role: 'Regional Representative & HMUN 2026 Bootcamp Curriculum Designer',
+    org: 'Heli Education, Remote / Guangzhou',
+    summary:
+      'I handle regional partnership outreach across Southeast Asia for Harvard Model United Nations (HMUN) China. I also designed the HMUN 2026 Bootcamp curriculum, covering a pre-conference tutorial video series, nine residential workshops, and facilitator guides.',
+  },
+  {
+    period: 'Jul 2020 – Jul 2022',
+    role: 'Self-Employed, Independent Cross-Border Consumer Electronics Trade',
+    org: 'Shenzhen, China',
+    summary:
+      'I ran end-to-end exports of portable consumer electronics to overseas wholesale clients, handling OEM/ODM factory sourcing, international customs and regulatory compliance, pricing negotiation, and cross-border logistics during COVID-19 supply-chain disruptions.',
   },
 ]
 
 export const thesis = {
-  status: 'Master’s Thesis · In Progress',
-  title: 'Executive Turnover and Chinese Overseas Loans',
+  label: 'Master’s Thesis (In Progress)',
   summary:
-    'Explores when and why leadership transitions in borrowing countries lead to the delay, renegotiation, or cancellation of Chinese development finance commitments, examining how domestic political constraints and bilateral financing terms shape post-commitment outcomes.',
+    'I am exploring when and why new governments in borrowing countries delay or cancel Chinese overseas loans.',
 }
-
-export const researchProjects = [
-  {
-    period: 'Jul 2026 – Present',
-    title: 'Global Compute Infrastructure Competition and Governance Mechanisms',
-    role: 'Co-Investigator · Qiusuo Cross-National Joint Student Research Programme, Renmin University of China',
-    summary:
-      'Supervised by Prof. Song Wei (RUC School of International Studies) and Prof. Luo Yingjie (University of International Relations). Examines compute networks, data centres, energy supply, and critical minerals as strategic power resources, and contributes to a policy-event database on compute geopolitics.',
-  },
-  {
-    period: 'Mar 2026 – Present',
-    title: 'A Handbook on Youth Participation in International Organizations',
-    role: 'Researcher, Editorial Committee · Institute of International Organizations and Global Governance (IOG)',
-    summary:
-      'Leads Asia-Pacific regional research, source screening, and comparative analysis across intergovernmental and non-governmental mechanisms for the first edition published by IOG (incubated by Renmin University of China).',
-  },
-]
 
 export const conferences = [
   {
     date: 'Dec 2025',
     title:
       'Soft Power Redistribution and Youth Network Reshaping: The Shift and Path of China–Central Asia Cooperation After the Russia–Ukraine War',
-    venue: 'Invited paper, New Visions for Global Governance Academic Forum, School of International Organizations, Renmin University of China',
+    venue:
+      'Invited paper, New Visions for Global Governance Academic Forum, School of International Organizations, Renmin University of China',
   },
 ]
 
-export const experience = [
+export const education = [
   {
-    period: 'Jan 2027 – May 2027',
-    role: 'Incoming Intern, Governance and Sustainable Development (GSD)',
-    org: 'Asia-Europe Foundation (ASEF) · Singapore',
-    note: 'Sole permanent intergovernmental institution of the Asia-Europe Meeting (ASEM).',
+    period: 'Aug 2026 – Jun 2028',
+    degree: 'Master in International Affairs',
+    institution: 'National University of Singapore — Lee Kuan Yew School of Public Policy',
+    highlights: [
+      'GPA 5.00/5.00 · Dean’s List (AY2026/27, Semester 1).',
+      'Student leadership: Singapore Experience Representative, MIA Junior Class Committee (2026–2027); Student Representative & Liaison, LKYSPP Cultural Night 2026 Executive Committee; Event Coordinator, LKYSPP Mentorship Programme (2026–2027).',
+    ],
   },
   {
-    period: 'Mar 2026 – Present',
-    role: 'Regional Representative & HMUN 2026 Bootcamp Curriculum Designer',
-    org: 'Heli Education · Remote / Guangzhou',
-    note: 'Regional partnership outreach across Southeast Asia and curriculum design for the HMUN China 2026 Bootcamp.',
-  },
-  {
-    period: 'Jul 2020 – Jul 2022',
-    role: 'Founder, Independent Cross-Border Consumer Electronics Trade',
-    org: 'Self-Employed · Shenzhen',
-    note: 'Managed end-to-end export of portable consumer electronics, OEM/ODM factory sourcing, customs compliance, and logistics during COVID-19 supply-chain disruptions.',
-  },
-  {
-    period: 'Sep 2019 – Jul 2020',
-    role: 'Personal Assistant and Interpreter',
-    org: 'Shanghai Shuqing Electric Alloy Co., Ltd. · Shanghai',
-    note: '',
+    period: 'Sep 2022 – Jul 2025',
+    degree: 'BSc (Honours) in International Relations · First-Class Honours',
+    institution: 'University of London (under LSE academic direction)',
+    highlights: [
+      'World Topper, University of London May 2025 Examinations: IR3120 International Political Economy and DV3162 Complex Emergencies and Humanitarian Responses.',
+      'LSE Academic Achievement Award 2025.',
+    ],
   },
 ]
 
 export const skills = [
   {
-    label: 'Quantitative',
-    value: 'R (data cleaning, statistical modelling, visualisation); Difference-in-Differences (DiD) with continuous treatments; Microsoft Excel.',
+    label: 'Research',
+    value:
+      'Primary-source identification, screening, and verification across Chinese and English materials; comparative case analysis; subnational political-economy and geopolitical analysis.',
   },
   {
-    label: 'Research',
-    value: 'Chinese and English primary-source identification and verification; comparative case analysis; subnational political-economy analysis.',
+    label: 'Quantitative',
+    value:
+      'R (data cleaning, recoding, statistical modelling, and data visualisation); Difference-in-Differences (DiD) with continuous treatments; Microsoft Excel.',
   },
   {
     label: 'Languages',
@@ -112,13 +112,5 @@ export const skills = [
   },
 ]
 
-export const beyondResearch = [
-  {
-    heading: 'Eurogames',
-    body: 'Away from academic work, I am an avid Eurogame enthusiast. I enjoy German-style strategy board games built around resource trade-offs, institutional constraints, and long-horizon planning, alongside geopolitical tabletop games such as World Order.',
-  },
-  {
-    heading: 'HMUN Curriculum Design',
-    body: 'I design the HMUN China 2026 Bootcamp curriculum, covering pre-conference tutorial videos, nine residential workshops, and facilitator guides on crisis simulation, sanctions regimes, and multilateral negotiation. Previously, I served as Assistant Director at HMUN China (2024 UN Security Council crisis committee; 2025 UN Climate Change Conference), Teaching Assistant at the HMUN China Summer Bootcamp (2024, 2025), and Dais Head at the China–U.S. Future Diplomat Summer Camp (2025), and won Best Delegation at Tsinghua University’s MCCCOP10 (2025).',
-  },
-]
+export const beyondWork =
+  'Outside policy work and study, I play German-style strategy board games (Eurogames). I have also been active in Model United Nations as Assistant Director at HMUN China (2024 UN Security Council crisis committee; 2025 UN Climate Change Conference), Teaching Assistant at the HMUN China Summer Bootcamp (2024, 2025), Dais Head of the Environmental Committee at the China–U.S. Future Diplomat Summer Camp (2025), delegate at Harvard National MUN in Boston (2024, 2025), and Best Delegation at Tsinghua University’s MCCCOP10 (2025).'
