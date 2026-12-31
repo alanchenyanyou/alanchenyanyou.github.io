@@ -11,7 +11,7 @@ export const opEds = [
     date: '18 November 2026',
     url: 'https://lkyspp.nus.edu.sg/gia/article/why-southeast-asia-should-stop-courting-data-centres-like-factories',
     summary:
-      'Malaysia, Indonesia, and Thailand offer factory-style capital-allowance tax breaks to attract AI data centres. Because of colocation structures and federal–state fiscal splits, these incentives subsidise imported hardware while local grids underprice power and water.',
+      'Malaysia, Indonesia, and Thailand have used factory-style capital-allowance tax breaks to attract AI data centres. Colocation structures and federal–state fiscal splits let imported hardware capture those subsidies while local grids absorb the strain on power and water.',
   },
   {
     id: 'data-centers-move-west',
@@ -20,7 +20,7 @@ export const opEds = [
     date: '3 November 2026',
     url: 'https://thediplomat.com/2026/11/chinas-ai-data-centers-move-west-but-their-tax-revenue-stays-east/',
     summary:
-      'Headquarters-based corporate income tax rules and VAT deductibility thresholds prevent western compute hubs such as Ulanqab from capturing fiscal returns under China’s “East Data, West Computing” megaproject.',
+      'Western compute hubs such as Ulanqab struggle to turn server capacity into local revenue under China’s “East Data, West Computing” megaproject. Headquarters-based corporate income tax rules and VAT deductibility thresholds keep most fiscal returns in eastern cities.',
   },
   {
     id: 'tech-boom-property-bust',
@@ -29,7 +29,7 @@ export const opEds = [
     date: '3 November 2026',
     url: 'https://asiatimes.com/2026/11/chinas-tech-boom-borrowing-the-playbook-of-its-property-bust/',
     summary:
-      'Chinese local governments have responded to falling land-sale revenues by putting state-backed venture capital into strategic technology sectors and reshaping domestic equity-market incentives.',
+      'As land-sale revenues fell, Chinese local governments moved into state-backed venture capital in strategic technology sectors. That shift has changed incentives across domestic equity markets.',
   },
 ]
 
