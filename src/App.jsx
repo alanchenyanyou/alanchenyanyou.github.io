@@ -99,8 +99,8 @@ export default function App() {
 
         <nav className="sidebar-nav" aria-label="Page sections">
           <a href="#writing">Policy Commentary</a>
-          <a href="#research">Research Experience</a>
           <a href="#experience">Policy &amp; Work Experience</a>
+          <a href="#research">Research Experience</a>
           <a href="#education">Education</a>
           <a href="#outside-work">Outside Work</a>
         </nav>
@@ -168,22 +168,6 @@ export default function App() {
           )}
         </section>
 
-        <section id="research" className="section">
-          <h2>Research Experience</h2>
-          <div className="row-list">
-            {researchExperience.map((item) => (
-              <article key={`${item.period}-${item.role}`} className="row">
-                <p className="row-date">{item.period}</p>
-                <div className="row-main">
-                  <h3 className="row-role">{item.role}</h3>
-                  <p className="row-org">{item.org}</p>
-                  <p className="entry-copy">{renderEmphasis(item.summary)}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
         <section id="experience" className="section">
           <h2>Policy &amp; Work Experience</h2>
           <div className="row-list">
@@ -194,6 +178,22 @@ export default function App() {
                   <h3 className="row-role">{exp.role}</h3>
                   <p className="row-org">{exp.org}</p>
                   <p className="entry-copy">{renderEmphasis(exp.summary)}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="research" className="section">
+          <h2>Research Experience</h2>
+          <div className="row-list">
+            {researchExperience.map((item) => (
+              <article key={`${item.period}-${item.role}`} className="row">
+                <p className="row-date">{item.period}</p>
+                <div className="row-main">
+                  <h3 className="row-role">{item.role}</h3>
+                  <p className="row-org">{item.org}</p>
+                  <p className="entry-copy">{renderEmphasis(item.summary)}</p>
                 </div>
               </article>
             ))}
