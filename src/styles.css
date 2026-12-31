@@ -96,12 +96,12 @@ a:hover {
 /* ---------- Left Sidebar (Sticky on Desktop) ---------- */
 .sidebar {
   position: sticky;
-  top: 56px;
+  top: 44px;
 }
 
 .portrait {
-  margin: 0 0 20px;
-  width: 164px;
+  margin: 0 0 16px;
+  width: 152px;
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 1px solid var(--rule);
@@ -142,28 +142,51 @@ a:hover {
 
 .sidebar-links {
   list-style: none;
-  margin: 22px 0 0;
-  padding: 18px 0 0;
+  margin: 18px 0 0;
+  padding: 15px 0 0;
   border-top: 1px solid var(--rule);
   font-family: var(--sans);
   font-size: 13.5px;
   line-height: 1.5;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
 }
 
 .sidebar-links a {
   word-break: break-word;
 }
 
+.sidebar-meta {
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.48;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-meta dt {
+  color: var(--muted);
+  font-size: 11.5px;
+  margin: 0 0 1px;
+}
+
+.sidebar-meta dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
 .sidebar-nav {
-  margin-top: 22px;
-  padding-top: 18px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid var(--rule);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   font-family: var(--sans);
   font-size: 13px;
 }
@@ -348,34 +371,6 @@ a:hover {
 
 .detail-list li + li {
   margin-top: 4px;
-}
-
-/* ---------- Skills ---------- */
-.skills {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.skills > div {
-  display: grid;
-  grid-template-columns: 122px minmax(0, 1fr);
-  gap: 20px;
-  align-items: baseline;
-}
-
-.skills dt {
-  font-family: var(--sans);
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.skills dd {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.58;
-  color: var(--ink-2);
 }
 
 .prose {
@@ -682,11 +677,34 @@ sup {
   }
 
   .sidebar-links {
-    margin-top: 18px;
+    margin-top: 16px;
     padding-top: 14px;
     flex-direction: row;
     flex-wrap: wrap;
     gap: 8px 18px;
+  }
+
+  .sidebar-meta {
+    margin-top: 14px;
+    padding-top: 12px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+
+  .sidebar-meta > div {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .sidebar-meta dt {
+    margin: 0;
+    font-size: 12.5px;
+  }
+
+  .sidebar-meta dt::after {
+    content: ':';
   }
 
   .sidebar-nav {
@@ -705,8 +723,7 @@ sup {
     padding: 28px 0;
   }
 
-  .row,
-  .skills > div {
+  .row {
     grid-template-columns: 1fr;
     gap: 3px;
   }

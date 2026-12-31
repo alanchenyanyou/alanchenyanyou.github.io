@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   profile,
-  experience,
-  conferences,
+  researchExperience,
+  workExperience,
   education,
-  skills,
   beyondWork,
 } from './content/profile'
 import { opEds, writingSamples, findSample } from './content/writings'
@@ -89,10 +88,20 @@ export default function App() {
           </li>
         </ul>
 
+        <dl className="sidebar-meta" aria-label="Tools and Languages">
+          {profile.sidebarMeta.map((item) => (
+            <div key={item.label}>
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+
         <nav className="sidebar-nav" aria-label="Page sections">
           <a href="#writing">Policy Commentary</a>
-          <a href="#experience">Experience</a>
-          <a href="#education">Education &amp; Skills</a>
+          <a href="#research">Research Experience</a>
+          <a href="#experience">Policy &amp; Work Experience</a>
+          <a href="#education">Education</a>
           <a href="#outside-work">Outside Work</a>
         </nav>
       </aside>
@@ -159,10 +168,26 @@ export default function App() {
           )}
         </section>
 
-        <section id="experience" className="section">
-          <h2>Experience</h2>
+        <section id="research" className="section">
+          <h2>Research Experience</h2>
           <div className="row-list">
-            {experience.map((exp) => (
+            {researchExperience.map((item) => (
+              <article key={`${item.period}-${item.role}`} className="row">
+                <p className="row-date">{item.period}</p>
+                <div className="row-main">
+                  <h3 className="row-role">{item.role}</h3>
+                  <p className="row-org">{item.org}</p>
+                  <p className="entry-copy">{renderEmphasis(item.summary)}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section id="experience" className="section">
+          <h2>Policy &amp; Work Experience</h2>
+          <div className="row-list">
+            {workExperience.map((exp) => (
               <article key={`${exp.period}-${exp.org}`} className="row">
                 <p className="row-date">{exp.period}</p>
                 <div className="row-main">
@@ -176,8 +201,7 @@ export default function App() {
         </section>
 
         <section id="education" className="section">
-          <h2>Education &amp; Skills</h2>
-
+          <h2>Education</h2>
           <div className="row-list">
             {education.map((edu) => (
               <article key={edu.institution} className="row">
@@ -193,33 +217,6 @@ export default function App() {
                 </div>
               </article>
             ))}
-          </div>
-
-          <div className="subblock">
-            <h3 className="block-label">Conference Presentation</h3>
-            <div className="row-list">
-              {conferences.map((conf) => (
-                <article key={conf.title} className="row">
-                  <p className="row-date">{conf.date}</p>
-                  <div className="row-main">
-                    <h4 className="row-role">“{conf.title}”</h4>
-                    <p className="row-org">{conf.venue}</p>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-
-          <div className="subblock">
-            <h3 className="block-label">Skills &amp; Languages</h3>
-            <dl className="skills">
-              {skills.map((s) => (
-                <div key={s.label}>
-                  <dt>{s.label}</dt>
-                  <dd>{s.value}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
         </section>
 

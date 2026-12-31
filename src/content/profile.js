@@ -1,4 +1,4 @@
-// 个人基础信息、简介、经历、教育与课余兴趣均在此处维护。
+// 个人基础信息、简介、研究经历、政策与工作经历、教育与课余兴趣均在此处维护。
 // 替换头像：覆盖 public/avatar.jpg；替换简历（务必无手机号）：覆盖 public/cv/Yanyou_Alan_Chen_CV.pdf。
 
 export const profile = {
@@ -11,19 +11,23 @@ export const profile = {
   avatar: './avatar.jpg',
   cv: './cv/Yanyou_Alan_Chen_CV.pdf',
   updated: 'December 2026',
+  sidebarMeta: [
+    { label: 'Tools', value: 'R, Stata, Excel' },
+    { label: 'Languages', value: 'Mandarin (native), English' },
+  ],
   bio: [
     'I am a Master in International Affairs student at the Lee Kuan Yew School of Public Policy, National University of Singapore, after graduating with First-Class Honours in International Relations from the University of London (under LSE academic direction).',
-    'My work focuses on Chinese political economy and technology policy in Asia. I have written for *The Diplomat*, *Asia Times*, and *Global-is-Asian* on China’s local fiscal incentives and the governance of AI data centres in China and Southeast Asia. For my master’s thesis, I am studying when and why new governments in borrowing countries delay or cancel Chinese overseas loans.',
+    'My work focuses on Chinese political economy and technology policy in Asia. I have written for *The Diplomat*, *Asia Times*, and *Global-is-Asian* on China’s local fiscal incentives and the governance of AI data centres in China and Southeast Asia.',
   ],
 }
 
-export const experience = [
+export const researchExperience = [
   {
-    period: 'Jan – May 2027',
-    role: 'Incoming Intern, Governance and Sustainable Development (GSD)',
-    org: 'Asia-Europe Foundation (ASEF), Singapore',
+    period: 'In Progress',
+    role: 'Master’s Thesis',
+    org: 'Lee Kuan Yew School of Public Policy, NUS',
     summary:
-      'Governance and Sustainable Development Department at the sole permanent intergovernmental institution of the Asia-Europe Meeting (ASEM).',
+      'Explores when and why new governments in borrowing countries delay or cancel Chinese overseas loans.',
   },
   {
     period: 'Jul 2026 – Present',
@@ -40,6 +44,23 @@ export const experience = [
       'Leads Asia-Pacific research and comparative analysis across intergovernmental and non-governmental mechanisms for the first edition of *A Handbook on Youth Participation in International Organizations* (incubated by Renmin University of China).',
   },
   {
+    period: 'Dec 2025',
+    role: 'Invited Conference Paper',
+    org: 'New Visions for Global Governance Academic Forum, School of International Organizations, Renmin University of China',
+    summary:
+      'Presented “Soft Power Redistribution and Youth Network Reshaping: The Shift and Path of China–Central Asia Cooperation After the Russia–Ukraine War.”',
+  },
+]
+
+export const workExperience = [
+  {
+    period: 'Jan – May 2027',
+    role: 'Incoming Intern, Governance and Sustainable Development (GSD)',
+    org: 'Asia-Europe Foundation (ASEF), Singapore',
+    summary:
+      'Governance and Sustainable Development Department at the sole permanent intergovernmental institution of the Asia-Europe Meeting (ASEM).',
+  },
+  {
     period: 'Mar 2026 – Present',
     role: 'Regional Representative & HMUN 2026 Bootcamp Curriculum Designer',
     org: 'Heli Education, Remote / Guangzhou',
@@ -52,16 +73,6 @@ export const experience = [
     org: 'Shenzhen, China',
     summary:
       'Exported portable consumer electronics to overseas wholesale clients during COVID-19 supply-chain disruptions. Work covered OEM/ODM factory sourcing, international customs and regulatory compliance, pricing negotiation, and cross-border logistics.',
-  },
-]
-
-export const conferences = [
-  {
-    date: 'Dec 2025',
-    title:
-      'Soft Power Redistribution and Youth Network Reshaping: The Shift and Path of China–Central Asia Cooperation After the Russia–Ukraine War',
-    venue:
-      'Invited paper, New Visions for Global Governance Academic Forum, School of International Organizations, Renmin University of China',
   },
 ]
 
@@ -83,21 +94,6 @@ export const education = [
       'World Topper, University of London May 2025 Examinations: IR3120 International Political Economy and DV3162 Complex Emergencies and Humanitarian Responses.',
       'LSE Academic Achievement Award 2025.',
     ],
-  },
-]
-
-export const skills = [
-  {
-    label: 'Quantitative',
-    value: 'R, Stata, Difference-in-Differences (DiD), Excel',
-  },
-  {
-    label: 'Research',
-    value: 'Chinese & English primary-source research, comparative case analysis, subnational political economy',
-  },
-  {
-    label: 'Languages',
-    value: 'Mandarin Chinese (native), English (full professional proficiency)',
   },
 ]
 
